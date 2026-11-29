@@ -31,6 +31,7 @@ function doPost(e) {
   var text = String(request.text || "");
   var idempotencyKey = String(request.idempotency_key || "").trim();
   if (!subject || !text || !idempotencyKey || html.length > 180000 || text.length > 50000 || subject.length > 180) return json_(400, { status: "REJECTED", error: "Invalid email payload" });
+  if (MailApp.getRemainingDailyQuota() < 1) return json_(429, { status: "RETRY", error: "MailApp daily quota is exhausted" });
   if (!lock.tryLock(10000)) return json_(429, { status: "RETRY", error: "Transport busy" });
 
   try {
@@ -56,6 +57,47 @@ function doPost(e) {
   }
 }
 
+/** Install one time-driven worker trigger. Run manually after setting properties. */
+function installWeDripEmailTrigger() {
+  var props = PropertiesService.getScriptProperties();
+  if (!props.getProperty("WEDRIP_WORKER_URL") || !props.getProperty("WEDRIP_WORKER_SECRET")) throw new Error("Set WEDRIP_WORKER_URL and WEDRIP_WORKER_SECRET first.");
+  var triggers = ScriptApp.getProjectTriggers();
+  var existing = triggers.filter(function(trigger) { return trigger.getHandlerFunction() === "runWeDripEmailWorker"; });
+  if (existing.length > 0) return { installed: false, reason: "already_installed", count: existing.length };
+  ScriptApp.newTrigger("runWeDripEmailWorker").timeBased().everyMinutes(1).create();
+  return { installed: true, frequency: "everyMinutes(1)" };
+}
+
+/** Remove only the WeDrip worker triggers. */
+function removeWeDripEmailTrigger() {
+  var removed = 0;
+  ScriptApp.getProjectTriggers().forEach(function(trigger) {
+    if (trigger.getHandlerFunction() === "runWeDripEmailWorker") {
+      ScriptApp.deleteTrigger(trigger);
+      removed += 1;
+    }
+  });
+  return { removed: removed };
+}
+
+/** Poll the existing protected outbox worker; never creates a second queue. */
+function runWeDripEmailWorker() {
+  var props = PropertiesService.getScriptProperties();
+  var workerUrl = props.getProperty("WEDRIP_WORKER_URL") || "";
+  var workerSecret = props.getProperty("WEDRIP_WORKER_SECRET") || "";
+  if (!workerUrl || !workerSecret) throw new Error("Worker configuration is incomplete.");
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) return { status: "SKIPPED_OVERLAP" };
+  try {
+    var response = UrlFetchApp.fetch(workerUrl, { method: "post", headers: { "x-wedrip-worker-secret": workerSecret }, muteHttpExceptions: true, contentType: "application/json", payload: JSON.stringify({ source: "google-apps-script-trigger" }) });
+    var code = response.getResponseCode();
+    if (code < 200 || code >= 300) throw new Error("Worker returned HTTP " + code);
+    return { status: "OK", at: new Date().toISOString() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function isEmail_(value) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 254; }
 function digest_(value) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, value)); }
-function json_(status, body) { return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON); }
+function json_(status, body) { body.http_status = status; return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON); }
