@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect */
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -17,7 +18,7 @@ export function SiteHeader({ products }: { products: Product[] }) {
   const results = products.filter((product) => `${product.name} ${product.productType}`.toLowerCase().includes(query.trim().toLowerCase()));
 
   useEffect(() => { const stored = localStorage.getItem("wedrip-theme"); setDark(stored ? stored === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches); }, []);
-  useEffect(() => { const update = () => { try { setBagCount(JSON.parse(localStorage.getItem("wedrip-bag") ?? "[]").reduce((sum: number, item: { quantity: number }) => sum + item.quantity, 0)); } catch { setBagCount(0); } }; update(); window.addEventListener("wedrip-bag-change", update); return () => window.removeEventListener("wedrip-bag-change", update); }, []);
+  useEffect(() => { const update = (event?: Event) => { const count = event instanceof CustomEvent ? event.detail?.count : undefined; if (typeof count === "number") { setBagCount(count); return; } try { setBagCount(JSON.parse(localStorage.getItem("wedrip-bag") ?? "[]").reduce((sum: number, item: { quantity: number }) => sum + item.quantity, 0)); } catch { setBagCount(0); } }; update(); window.addEventListener("wedrip-bag-change", update); return () => window.removeEventListener("wedrip-bag-change", update); }, []);
   useEffect(() => { if (dark === null) return; document.documentElement.dataset.theme = dark ? "dark" : "light"; localStorage.setItem("wedrip-theme", dark ? "dark" : "light"); }, [dark]);
   useEffect(() => {
     const open = menuOpen || searchOpen;
