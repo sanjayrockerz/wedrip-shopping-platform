@@ -2,9 +2,11 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabaseBrowserClient } from "@/lib/supabase/client";
+import { AdminInventory } from "@/components/admin-inventory";
 const endpoints: Record<string, string> = { inventory: "/api/admin/inventory", discounts: "/api/admin/discounts", customers: "/api/admin/customers", audit: "/api/admin/audit" };
 type AdminRow = { id: string; email?: string | null; first_name?: string | null; last_name?: string | null; phone?: string | null; admin_role?: string | null; products?: { name?: string | null } | null; sku?: string | null; size?: string | null; stock_quantity?: number | null; reserved_quantity?: number | null; action?: string; entity_type?: string; created_at?: string; code?: string; discount_type?: string; discount_value?: number; active?: boolean; promo_redemptions?: Array<{ count?: number }> };
 export function AdminOperations({ section }: { section: string }) {
+  if (section === "inventory") return <AdminInventory />;
   const [rows, setRows] = useState<AdminRow[]>([]); const [message, setMessage] = useState("Loading…"); const [reason, setReason] = useState<Record<string, string>>({}); const [newDiscount, setNewDiscount] = useState({ code: "", discount_type: "PERCENTAGE", discount_value: 0 }); const supabase = supabaseBrowserClient;
   const load = useCallback(async () => { const access = (await supabase?.auth.getSession())?.data.session?.access_token; const response = await fetch(endpoints[section], { headers: { authorization: `Bearer ${access}` }, cache: "no-store" }); const body = await response.json(); if (!response.ok) return setMessage(body.error ?? "Could not load data."); const key = Object.keys(body)[0]; setRows(body[key] ?? []); setMessage(""); }, [section, supabase]);
   useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [load]);

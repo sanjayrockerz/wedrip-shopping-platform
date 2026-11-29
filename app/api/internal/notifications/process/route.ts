@@ -1,4 +1,65 @@
 import { NextRequest } from "next/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { fulfilmentNotificationsEnabled, loadSafeNotificationOrder, redactProviderError, sendProviderMessage } from "@/lib/fulfilment-notifications";
-export async function POST(request: NextRequest) { const secret = process.env.WEDRIP_NOTIFICATION_WORKER_SECRET; if (!secret || request.headers.get("x-wedrip-worker-secret") !== secret) return Response.json({ error: "Unauthorized" }, { status: 401 }); if (!fulfilmentNotificationsEnabled()) return Response.json({ status: "BLOCKED", reason: "Fulfilment notification delivery is disabled." }, { status: 503 }); const client = getSupabaseAdminClient(); if (!client) return Response.json({ status: "BLOCKED", reason: "Privileged database adapter is not configured." }, { status: 503 }); const worker = `worker-${crypto.randomUUID()}`; const { data: events, error } = await client.rpc("claim_notification_outbox", { p_worker_id: worker, p_limit: 20 }); if (error) return Response.json({ error: "Notification claim failed." }, { status: 500 }); const results = []; for (const event of events ?? []) { try { if (event.channel === "IN_APP") { await client.rpc("complete_notification_outbox", { p_id: event.id, p_worker_id: worker, p_provider_message_id: "internal", p_error: null, p_retry: false }); results.push({ id: event.id, status: "SENT" }); continue; } const order = event.order_id ? await loadSafeNotificationOrder(client, event.order_id) : null; const assignment = Array.isArray(order?.order_shipper_assignments) ? order.order_shipper_assignments[0] : order?.order_shipper_assignments; const isShipper = event.recipient_scope === "SHIPPER"; const recipient = isShipper ? (event.channel === "EMAIL" ? assignment?.shipper_email : assignment?.shipper_whatsapp) : undefined; const payload = { ...(event.payload ?? {}), template: event.event_type, order_number: order?.order_number, status: order?.status, items: order?.order_items, address: isShipper ? order?.shipping_address : undefined, total_paise: isShipper ? undefined : order?.total_paise }; const messageId = await sendProviderMessage(event.channel, recipient ?? "", payload, event.idempotency_key); await client.rpc("complete_notification_outbox", { p_id: event.id, p_worker_id: worker, p_provider_message_id: messageId, p_error: null, p_retry: true }); results.push({ id: event.id, status: "SENT" }); } catch (error) { await client.rpc("complete_notification_outbox", { p_id: event.id, p_worker_id: worker, p_provider_message_id: null, p_error: redactProviderError(error), p_retry: true }); results.push({ id: event.id, status: "FAILED" }); } } return Response.json({ processed: results.length, results }); }
+
+export async function POST(request: NextRequest) {
+  const secret = process.env.WEDRIP_NOTIFICATION_WORKER_SECRET;
+  if (!secret || request.headers.get("x-wedrip-worker-secret") !== secret) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!fulfilmentNotificationsEnabled()) return Response.json({ status: "BLOCKED", reason: "Fulfilment notification delivery is disabled." }, { status: 503 });
+  const client = getSupabaseAdminClient();
+  if (!client) return Response.json({ status: "BLOCKED", reason: "Privileged database adapter is not configured." }, { status: 503 });
+
+  const worker = `worker-${crypto.randomUUID()}`;
+  const { data: events, error } = await client.rpc("claim_notification_outbox", { p_worker_id: worker, p_limit: 20 });
+  if (error) return Response.json({ error: "Notification claim failed." }, { status: 500 });
+
+  const results = [];
+  for (const event of events ?? []) {
+    try {
+      if (event.channel === "IN_APP") {
+        await client.rpc("complete_notification_outbox", { p_id: event.id, p_worker_id: worker, p_provider_message_id: "internal", p_error: null, p_retry: false });
+        results.push({ id: event.id, status: "SENT" });
+        continue;
+      }
+
+      const order = event.order_id ? await loadSafeNotificationOrder(client, event.order_id) : null;
+      const buyer = event.recipient_user_id ? await client.auth.admin.getUserById(event.recipient_user_id) : null;
+      const assignment = Array.isArray(order?.order_shipper_assignments) ? order.order_shipper_assignments[0] : order?.order_shipper_assignments;
+      const isShipper = event.recipient_scope === "SHIPPER";
+      const isBuyerWhatsApp = !isShipper && event.channel === "WHATSAPP";
+      const recipient = isShipper
+        ? event.channel === "EMAIL" ? assignment?.shipper_email : assignment?.shipper_whatsapp
+        : isBuyerWhatsApp ? (process.env.WEDRIP_ORDER_WHATSAPP_RECIPIENT ?? "91861032662")
+        : buyer?.data.user?.email;
+      const checkout = Array.isArray(order?.checkouts) ? order.checkouts[0] : order?.checkouts;
+      const rawItems = order?.order_items ?? event.payload?.items ?? [];
+      const merchantMessage = isShipper || isBuyerWhatsApp;
+      const items = rawItems.map((item: Record<string, unknown>) => {
+        const snapshot = (item.variant_snapshot && typeof item.variant_snapshot === "object" ? item.variant_snapshot : {}) as Record<string, unknown>;
+        return merchantMessage
+          ? { product_name: item.product_name, size: item.size, quantity: item.quantity, image_url: snapshot.image ?? null }
+          : { ...item, image_url: snapshot.image ?? null };
+      });
+      const imageUrls = items.map((item: Record<string, unknown>) => item.image_url).filter((value: unknown): value is string => typeof value === "string" && value.length > 0);
+      const payload = {
+        ...(event.payload ?? {}),
+        template: event.event_type,
+        order_number: order?.order_number,
+        checkout_reference: checkout?.checkout_reference ?? event.payload?.checkout_reference,
+        status: order?.status,
+        items,
+        image_urls: imageUrls,
+        message_text: merchantMessage ? "Payment verified. Please prepare the WeDrip order and use the attached product image." : undefined,
+        address: merchantMessage ? order?.shipping_address : undefined,
+        total_paise: merchantMessage ? undefined : order?.total_paise,
+      };
+      const messageId = await sendProviderMessage(event.channel, recipient ?? "", payload, event.idempotency_key);
+      await client.rpc("complete_notification_outbox", { p_id: event.id, p_worker_id: worker, p_provider_message_id: messageId, p_error: null, p_retry: true });
+      results.push({ id: event.id, status: "SENT" });
+    } catch (error) {
+      await client.rpc("complete_notification_outbox", { p_id: event.id, p_worker_id: worker, p_provider_message_id: null, p_error: redactProviderError(error), p_retry: true });
+      results.push({ id: event.id, status: "FAILED" });
+    }
+  }
+  return Response.json({ processed: results.length, results });
+}

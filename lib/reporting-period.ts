@@ -19,3 +19,19 @@ export function getBusinessWeekBounds(now = new Date()) {
   return { timeZone: BUSINESS_TIME_ZONE, start: start.toISOString(), end: end.toISOString() };
 }
 
+function periodBounds(startYear: number, startMonth: number, endYear: number, endMonth: number) {
+  const start = utcFromIst(startYear, startMonth, 1, 0);
+  const end = utcFromIst(endYear, endMonth, 1, 0);
+  return { timeZone: BUSINESS_TIME_ZONE, start: start.toISOString(), end: end.toISOString() };
+}
+
+export function getBusinessMonthBounds(now = new Date()) {
+  const current = istParts(now);
+  return periodBounds(current.year, current.month, current.month === 12 ? current.year + 1 : current.year, current.month === 12 ? 1 : current.month + 1);
+}
+
+export function getBusinessYearBounds(now = new Date()) {
+  const current = istParts(now);
+  return periodBounds(current.year, 1, current.year + 1, 1);
+}
+
