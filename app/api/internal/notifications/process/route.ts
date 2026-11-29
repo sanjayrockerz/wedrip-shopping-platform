@@ -24,6 +24,7 @@ async function processNotifications(request: NextRequest) {
       }
 
       const order = event.order_id ? await loadSafeNotificationOrder(client, event.order_id) : null;
+      const checkoutRecord = !order && event.payload?.checkout_id ? (await client.from("checkouts").select("customer_snapshot").eq("id", event.payload.checkout_id).maybeSingle()).data : null;
       const buyer = event.recipient_user_id ? await client.auth.admin.getUserById(event.recipient_user_id) : null;
       const assignment = Array.isArray(order?.order_shipper_assignments) ? order.order_shipper_assignments[0] : order?.order_shipper_assignments;
       const isShipper = event.recipient_scope === "SHIPPER";
@@ -33,6 +34,7 @@ async function processNotifications(request: NextRequest) {
         : isBuyerWhatsApp ? (process.env.WEDRIP_ORDER_WHATSAPP_RECIPIENT ?? "91861032662")
         : buyer?.data.user?.email;
       const checkout = Array.isArray(order?.checkouts) ? order.checkouts[0] : order?.checkouts;
+      const snapshot = checkoutRecord?.customer_snapshot && typeof checkoutRecord.customer_snapshot === "object" ? checkoutRecord.customer_snapshot as Record<string, unknown> : event.payload?.customer_snapshot && typeof event.payload.customer_snapshot === "object" ? event.payload.customer_snapshot as Record<string, unknown> : null;
       const rawItems = order?.order_items ?? event.payload?.items ?? [];
       const merchantMessage = isShipper || isBuyerWhatsApp;
       const items = rawItems.map((item: Record<string, unknown>) => {
@@ -47,6 +49,9 @@ async function processNotifications(request: NextRequest) {
         template: event.event_type,
         order_number: order?.order_number,
         checkout_reference: checkout?.checkout_reference ?? event.payload?.checkout_reference,
+        customer_name: snapshot?.full_name ?? undefined,
+        amount_paise: event.payload?.amount_paise ?? (merchantMessage ? undefined : order?.total_paise),
+        payment_page_url: event.payload?.payment_page_path ? `${process.env.NEXT_PUBLIC_APP_URL ?? "https://wedrip-editorial.vercel.app"}${event.payload.payment_page_path}` : undefined,
         status: order?.status,
         items,
         image_urls: imageUrls,
