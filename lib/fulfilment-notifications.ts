@@ -10,6 +10,9 @@ export function providerConfig(channel: "EMAIL" | "WHATSAPP") {
     sender: channel === "EMAIL" ? process.env.WEDRIP_EMAIL_FROM ?? process.env.WEDRIP_EMAIL_SENDER ?? "" : process.env.WEDRIP_WHATSAPP_SENDER ?? "",
     replyTo: channel === "EMAIL" ? process.env.WEDRIP_EMAIL_REPLY_TO ?? "" : "",
     resendKey: channel === "EMAIL" ? process.env.RESEND_API_KEY ?? "" : "",
+    transport: channel === "EMAIL" ? process.env.WEDRIP_EMAIL_TRANSPORT ?? "" : "",
+    appsScriptUrl: channel === "EMAIL" ? process.env.WEDRIP_APPS_SCRIPT_URL ?? "" : "",
+    appsScriptKey: channel === "EMAIL" ? process.env.WEDRIP_APPS_SCRIPT_KEY ?? "" : "",
   };
 }
 export function redactProviderError(error: unknown) { return String(error instanceof Error ? error.message : error).replace(/(Bearer|token|key|secret|password)\s*[=:]\s*\S+/gi, "$1=[redacted]").slice(0, 500); }
@@ -31,6 +34,15 @@ function emailContent(payload: Record<string, unknown>) {
 }
 export async function sendProviderMessage(channel: "EMAIL" | "WHATSAPP", recipient: string, payload: Record<string, unknown>, idempotencyKey: string) {
   const config = providerConfig(channel); if (!fulfilmentNotificationsEnabled() || !recipient) throw new Error("Provider is not configured or fulfilment notifications are disabled.");
+  if (channel === "EMAIL" && config.transport === "apps_script") {
+    if (!config.appsScriptUrl || !config.appsScriptKey || !config.sender) throw new Error("Google Apps Script email transport is not configured.");
+    const body = emailContent(payload);
+    const response = await fetch(config.appsScriptUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ webhook_secret: config.appsScriptKey, idempotency_key: idempotencyKey, event_type: payload.template, recipient, customer_email: payload.customer_email ?? recipient, sender: config.sender, reply_to: config.replyTo, subject: body.subject, html: body.html, text: body.text }) });
+    if (!response.ok) throw new Error(`Google Apps Script returned HTTP ${response.status}`);
+    const result = await response.json().catch(() => ({}));
+    if (result.status !== "ACCEPTED" && result.status !== "DUPLICATE") throw new Error("Google Apps Script did not accept the email.");
+    return String(result.message_id ?? `apps-script:${idempotencyKey}`);
+  }
   if (channel === "EMAIL" && config.resendKey) {
     if (!config.sender) throw new Error("WEDRIP_EMAIL_FROM is not configured."); const body = emailContent(payload); const requestBody = { from: config.sender, to: [recipient], subject: body.subject, html: body.html, text: body.text, ...(config.replyTo ? { reply_to: config.replyTo } : {}), headers: { "X-Entity-Ref-ID": idempotencyKey } };
     const response = await fetch("https://api.resend.com/emails", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${config.resendKey}`, "idempotency-key": idempotencyKey }, body: JSON.stringify(requestBody) }); if (!response.ok) throw new Error(`Resend returned HTTP ${response.status}`); const result = await response.json(); return String(result.id ?? idempotencyKey);
