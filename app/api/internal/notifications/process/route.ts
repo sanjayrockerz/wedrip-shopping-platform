@@ -2,9 +2,10 @@ import { NextRequest } from "next/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { fulfilmentNotificationsEnabled, loadSafeNotificationOrder, redactProviderError, sendProviderMessage } from "@/lib/fulfilment-notifications";
 
-export async function POST(request: NextRequest) {
+async function processNotifications(request: NextRequest) {
   const secret = process.env.WEDRIP_NOTIFICATION_WORKER_SECRET;
-  if (!secret || request.headers.get("x-wedrip-worker-secret") !== secret) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  const bearer = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!secret || (request.headers.get("x-wedrip-worker-secret") !== secret && bearer !== secret)) return Response.json({ error: "Unauthorized" }, { status: 401 });
   if (!fulfilmentNotificationsEnabled()) return Response.json({ status: "BLOCKED", reason: "Fulfilment notification delivery is disabled." }, { status: 503 });
   const client = getSupabaseAdminClient();
   if (!client) return Response.json({ status: "BLOCKED", reason: "Privileged database adapter is not configured." }, { status: 503 });
@@ -63,3 +64,6 @@ export async function POST(request: NextRequest) {
   }
   return Response.json({ processed: results.length, results });
 }
+
+export async function POST(request: NextRequest) { return processNotifications(request); }
+export async function GET(request: NextRequest) { return processNotifications(request); }
