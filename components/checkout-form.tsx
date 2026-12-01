@@ -49,6 +49,10 @@ export function CheckoutForm() {
     })();
   }, [searchParams]);
 
+  // The discount code is browser persistence, so hydrate it once after mount.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setCode(localStorage.getItem("wedrip-discount-code") ?? ""); }, []);
+
   const saveAddress = async (event: React.FormEvent) => {
     event.preventDefault();
     const response = await fetch("/api/account/addresses", { method: "POST", headers: await headers(), body: JSON.stringify(form) });
