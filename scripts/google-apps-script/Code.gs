@@ -80,6 +80,30 @@ function removeWeDripEmailTrigger() {
   return { removed: removed };
 }
 
+/**
+ * One-time authenticated bootstrap used by the Apps Script Execution API.
+ * The caller must already be authorized as the script owner; secrets are
+ * passed in-memory and are never written to source or logs.
+ */
+function initializeWeDripConfiguration(config) {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty("WEDRIP_INITIALIZED_AT")) throw new Error("WeDrip configuration is already initialized.");
+  config = config || {};
+  var required = ["webhookSecret", "merchantEmail", "replyTo", "workerUrl", "workerSecret"];
+  required.forEach(function(key) { if (!String(config[key] || "").trim()) throw new Error("Missing configuration field: " + key); });
+  if (!isEmail_(config.merchantEmail) || !isEmail_(config.replyTo)) throw new Error("Invalid email configuration.");
+  if (!/^https:\/\//i.test(String(config.workerUrl))) throw new Error("Worker URL must use HTTPS.");
+  props.setProperties({
+    WEDRIP_WEBHOOK_SECRET: String(config.webhookSecret),
+    WEDRIP_MERCHANT_EMAIL: String(config.merchantEmail).trim().toLowerCase(),
+    WEDRIP_REPLY_TO: String(config.replyTo).trim().toLowerCase(),
+    WEDRIP_WORKER_URL: String(config.workerUrl).trim(),
+    WEDRIP_WORKER_SECRET: String(config.workerSecret),
+    WEDRIP_INITIALIZED_AT: new Date().toISOString()
+  }, false);
+  return { initialized: true, properties: required.concat(["initializedAt"]), trigger: "not_installed" };
+}
+
 /** Poll the existing protected outbox worker; never creates a second queue. */
 function runWeDripEmailWorker() {
   var props = PropertiesService.getScriptProperties();

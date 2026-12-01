@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Check, Truck } from "lucide-react";
-import { formatPrice, getFeaturedProducts, getProductBySlug, getProductVariants } from "@/lib/products";
+import { formatPrice, getFeaturedProducts, getProductBySlug, getProductGallery, getProductVariants } from "@/lib/products";
 import { AddToBag } from "@/components/bag-actions";
+import { ProductGallery } from "@/components/product-gallery";
 import { WishlistButton } from "@/components/wishlist-button";
 import { ShareButton } from "@/components/share-button";
 
@@ -20,7 +20,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   return <main className="detail-page">
     <header className="detail-header"><Link href="/" aria-label="Back to WeDrip home"><ArrowLeft size={16} /> WEDRIP</Link><span>PRODUCT / {product.productType}</span></header>
     <div className="detail-layout">
-      <div className={`detail-media ${product.visualTone ?? ""}`}><Image src={product.primaryImageUrl} alt={product.imageAlt} fill priority sizes="(max-width: 700px) 100vw, 56vw" /><span className="media-count">1 / 1</span></div>
+      <div className={`detail-media ${product.visualTone ?? ""}`}><ProductGallery images={getProductGallery(product)} alt={product.imageAlt} /></div>
       <section className="detail-copy" aria-labelledby="product-title">
         <div className="detail-summary"><p className="eyebrow">DROP 001 / {product.productType}</p><h1 id="product-title">{product.name}</h1><p className="detail-price">{formatPrice(product.pricePaise)}</p>{summary && <p className="detail-lede">{summary}</p>}</div>
         <div className="detail-purchase">

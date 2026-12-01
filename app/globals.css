@@ -387,6 +387,39 @@ body { background: var(--paper); color: var(--ink); }
 .detail-accordions p { max-width: 52ch; margin: .8rem 0 0; }
 @media (max-width: 900px) { .detail-layout { grid-template-columns: minmax(0, 1fr) minmax(320px, .9fr); } .detail-copy { padding-inline: clamp(1.25rem, 4vw, 3rem); } .detail-summary h1 { font-size: clamp(2.5rem, 5vw, 4rem); } }
 @media (max-width: 700px) { .detail-layout { display: block; } .detail-media { min-height: 68svh; position: relative; } .detail-copy { min-height: 0; padding: 2rem var(--gutter) 3rem; } .detail-summary h1 { max-width: 12ch; font-size: clamp(2.6rem, 12vw, 4.5rem); } .detail-purchase { margin-top: 2.5rem; } .detail-purchase-heading { font-size: .62rem; } .size-grid { grid-template-columns: repeat(4, 1fr); } }
+.product-gallery { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: .75rem; }
+.gallery-stage { position: relative; min-height: 0; overflow: hidden; background: #e8e4dc; }
+.gallery-stage > img { object-fit: contain; padding: clamp(1rem, 3vw, 3rem); }
+.gallery-arrow { position: absolute; top: 50%; z-index: 1; display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid rgb(10 10 10 / 18%); border-radius: 50%; background: rgb(255 255 255 / 84%); color: var(--ink); transform: translateY(-50%); box-shadow: 0 5px 18px rgb(0 0 0 / 10%); }
+.gallery-arrow:hover, .gallery-arrow:focus-visible { background: var(--blue-strong); color: #fff; }
+.gallery-arrow-left { left: 1rem; }.gallery-arrow-right { right: 1rem; }
+.gallery-thumbnails { display: flex; gap: .55rem; padding: 0 var(--gutter) .75rem; overflow-x: auto; }
+.gallery-thumbnails button { flex: 0 0 66px; height: 66px; overflow: hidden; border: 1px solid var(--line); background: #eee; opacity: .58; }.gallery-thumbnails button.is-active, .gallery-thumbnails button:hover, .gallery-thumbnails button:focus-visible { border-color: var(--blue-strong); box-shadow: 0 0 0 2px var(--blue-soft); opacity: 1; }.gallery-thumbnails img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Global refinement: editorial serif hierarchy, readable sans UI, and one restrained blue system. */
+:root { --font-serif: Georgia, "Times New Roman", serif; --font-sans: Arial, Helvetica, sans-serif; --blue-deep: #102b69; --blue-strong: #1557d6; --blue-soft: #dce8ff; --font-body: clamp(.9375rem, 1vw, 1rem); }
+body { font-family: var(--font-sans); font-size: var(--font-body); line-height: 1.5; }
+h1, h2, h3, .detail-summary h1, .account-page h1, .wordmark, .footer-logo { font-family: var(--font-serif); }
+.nav-account span, .nav-bag span { display: none; }
+.nav-account, .nav-bag { position: relative; justify-content: center; min-width: 44px; }
+.site-header { border-bottom: 1px solid rgb(16 43 105 / 22%); }
+.nav-right button, .nav-right a { font-size: .82rem; }
+.nav-bag::after { content: attr(aria-label); position: absolute; clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden; white-space: nowrap; }
+.detail-media { min-height: min(76vh, 760px); }
+.detail-summary h1 { font-weight: 700; }
+.detail-lede, .detail-accordions p, .auth-form, .account-switch, .checkout-section, .bag-summary, .bag-item { font-size: 1rem; }
+.eyebrow, .detail-purchase-heading, .detail-purchase .availability { font-size: .78rem; }
+.auth-form label, .checkout-section label, .account-form label { font-size: .95rem; font-weight: 700; }
+.auth-form input, .auth-form button, .account-switch a { min-height: 48px; font-size: 1rem; }
+.auth-form input, .account-form input, .checkout-section input { border-color: rgb(16 43 105 / 28%); border-radius: 8px; }
+.auth-form button, .hero-cta, .add-button, .checkout-button { background: linear-gradient(135deg, var(--blue-strong), var(--blue-deep)); color: #fff; border-radius: 999px; }
+.auth-form button:hover, .hero-cta:hover, .add-button:hover, .checkout-button:hover { background: linear-gradient(135deg, #276ee9, var(--blue-strong)); }
+.size-grid button { border: 1px solid rgb(16 43 105 / 25%); border-radius: 9px; font-size: 1rem; font-weight: 700; }
+.size-grid button.selected { border-color: var(--blue-strong); background: linear-gradient(135deg, var(--blue-strong), var(--blue-deep)); color: #fff; box-shadow: 0 5px 14px rgb(21 87 214 / 22%); }
+.quantity-stepper { border-color: rgb(16 43 105 / 30%); border-radius: 9px; overflow: hidden; }.quantity-stepper button:hover:not(:disabled), .quantity-stepper button:focus-visible { background: var(--blue-soft); color: var(--blue-deep); }
+.add-button { font-size: 1rem; font-weight: 700; letter-spacing: .03em; }
+.account-page { font-size: 1rem; }.account-page .eyebrow { font-size: .8rem; }.account-page h1 { font-size: clamp(3rem, 7vw, 5.5rem); }.account-page .account-wordmark { font-family: var(--font-serif); font-size: 1.65rem; }.account-switch { line-height: 1.6; }.account-switch a, .auth-form > a { color: var(--blue-strong); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 700px) { .detail-media { min-height: min(74svh, 680px); }.gallery-arrow { width: 38px; height: 38px; }.gallery-stage > img { padding: .75rem; }.nav-right button, .nav-right a { min-width: 42px; } }
 .orders-modal-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1rem; background: rgb(0 0 0 / 55%); }
 .orders-modal { position: relative; display: grid; gap: .9rem; width: min(100%, 560px); max-height: min(90vh, 760px); overflow: auto; padding: 1.35rem; border: 1px solid #ddd; border-radius: 16px; background: #fff; box-shadow: 0 18px 60px rgb(0 0 0 / 22%); }
 .orders-modal h3 { margin: 0; font-size: 1.25rem; }.orders-modal p { margin: 0; }.orders-modal label { display: grid; gap: .35rem; color: #555; font-size: .78rem; }.orders-modal input, .orders-modal textarea { width: 100%; border: 1px solid #ccc; padding: .7rem; background: #fff; color: #151515; font: .9rem Arial, sans-serif; }.orders-modal textarea { min-height: 100px; }.orders-modal-check { display: flex !important; grid-template-columns: auto 1fr; align-items: start; gap: .55rem; line-height: 1.45; }.orders-modal-check input { width: auto; margin-top: .2rem; }.orders-modal-close { position: absolute; top: .65rem; right: .65rem; border: 0; background: transparent; font-size: 1.4rem; cursor: pointer; }.orders-modal-actions { display: flex; justify-content: end; gap: .6rem; }.orders-modal-actions button { border: 1px solid #151515; padding: .7rem .85rem; background: #151515; color: #fff; font: .68rem monospace; text-transform: uppercase; }.orders-modal-actions button:first-child { background: #fff; color: #151515; }.orders-modal-actions button:disabled { cursor: not-allowed; opacity: .45; }

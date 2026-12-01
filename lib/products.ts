@@ -38,6 +38,17 @@ export type Product = {
 export type CatalogCategory = { name: string; slug: string; count: number; image: Product };
 export type ProductVariant = { id: string; product_id: string; size: string; color: string | null; sku: string | null; price_paise: number | null; stock_quantity: number | null; active: boolean };
 
+export function getProductGallery(product: Product): string[] {
+  const images = [product.primaryImageUrl];
+  if (product.productType === "T-Shirts" && product.primaryImageUrl.endsWith("/wedrip-tee.png")) {
+    images.push("/images/wedrip-tee-side.png", "/images/wedrip-tee-back.png");
+  }
+  if (product.productType === "Hoodies" && product.primaryImageUrl.endsWith("/wedrip-hoodie.png")) {
+    images.push("/images/wedrip-hoodie-side.png", "/images/wedrip-hoodie-back.png");
+  }
+  return [...new Set(images)];
+}
+
 // Keep the editorial storefront visible even when the optional catalog backend is unavailable.
 // These are the original WeDrip objects shipped with the project and are replaced by live rows
 // whenever Supabase is reachable.
