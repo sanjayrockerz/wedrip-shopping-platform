@@ -1,6 +1,6 @@
 /**
  * WeDrip temporary email transport.
- * Deploy as a Web app owned by we.drip.cma@gmail.com.
+ * Deploy as a Web app owned by chalant.app@gmail.com.
  * Store all values below in Script Properties; do not put secrets in source.
  */
 function doPost(e) {
@@ -44,7 +44,7 @@ function doPost(e) {
     }
     props.setProperty(key, JSON.stringify({ state: "PROCESSING", event_type: eventType, at: new Date().toISOString() }));
     try {
-      MailApp.sendEmail({ to: recipient, subject: subject, body: text, htmlBody: html, name: "WeDrip", replyTo: String(request.reply_to || props.getProperty("WEDRIP_REPLY_TO") || "we.drip.cma@gmail.com") });
+      MailApp.sendEmail({ to: recipient, subject: subject, body: text, htmlBody: html, name: "WeDrip", replyTo: String(request.reply_to || props.getProperty("WEDRIP_REPLY_TO") || "chalant.app@gmail.com") });
       var messageId = "apps-script:" + idempotencyKey;
       props.setProperty(key, JSON.stringify({ state: "ACCEPTED", message_id: messageId, event_type: eventType, recipient: recipient, at: new Date().toISOString() }));
       return json_(200, { status: "ACCEPTED", message_id: messageId });
