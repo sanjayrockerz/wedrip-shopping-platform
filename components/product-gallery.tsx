@@ -27,7 +27,7 @@ export function ProductGallery({ images, alt }: ProductGalleryProps) {
     nearby.forEach((src) => { const image = new window.Image(); image.decoding = "async"; image.src = src; });
   }, [active, images, total]);
 
-  return <div className="product-gallery" aria-label={`${alt} gallery`} onPointerDown={(event) => { startX.current = event.clientX; }} onPointerUp={(event) => { if (startX.current === null) return; const distance = event.clientX - startX.current; if (Math.abs(distance) > 40) go(active + (distance < 0 ? 1 : -1)); startX.current = null; }} onPointerCancel={() => { startX.current = null; }}>
+  return <div className={`product-gallery${total > 1 ? " has-thumbnails" : ""}`} aria-label={`${alt} gallery`} onPointerDown={(event) => { startX.current = event.clientX; }} onPointerUp={(event) => { if (startX.current === null) return; const distance = event.clientX - startX.current; if (Math.abs(distance) > 40) go(active + (distance < 0 ? 1 : -1)); startX.current = null; }} onPointerCancel={() => { startX.current = null; }}>
     <div className="gallery-stage">
       <Image src={images[active]} alt={`${alt}, view ${active + 1} of ${total}`} fill priority={active === 0} sizes="(max-width: 700px) 100vw, 56vw" />
       {total > 1 && <><button type="button" className="gallery-arrow gallery-arrow-left" onClick={() => go(active - 1)} aria-label="Previous product image"><ChevronLeft size={20} /></button><button type="button" className="gallery-arrow gallery-arrow-right" onClick={() => go(active + 1)} aria-label="Next product image"><ChevronRight size={20} /></button></>}

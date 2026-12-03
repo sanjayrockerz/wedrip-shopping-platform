@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/exhaustive-deps */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { formatPrice } from "@/lib/format";
@@ -19,10 +19,16 @@ export function CheckoutForm() {
   const [file, setFile] = useState<File | null>(null);
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("Loading checkout...");
+  const [creatingCheckout, setCreatingCheckout] = useState(false);
+  const [submittingEvidence, setSubmittingEvidence] = useState(false);
+  const checkoutIdempotencyKey = useRef<string | null>(null);
+  const checkoutFingerprint = useRef("");
+  const paymentIdempotencyKey = useRef<string | null>(null);
   const client = supabaseBrowserClient;
   const searchParams = useSearchParams();
   const token = async () => (await client?.auth.getSession())?.data.session?.access_token;
   const headers = async () => ({ authorization: "Bearer " + await token(), "content-type": "application/json" });
+  const stableKey = (ref: { current: string | null }) => { if (!ref.current) ref.current = crypto.randomUUID(); return ref.current; };
 
   useEffect(() => {
     (async () => {
@@ -62,25 +68,29 @@ export function CheckoutForm() {
   };
 
   const createCheckout = async () => {
+    if (creatingCheckout) return;
     if (!emailPattern.test(email)) return setMessage("A valid account email is required before checkout.");
     if (!addressId) return setMessage("Select or create a delivery address.");
-    const response = await fetch("/api/checkouts", { method: "POST", headers: await headers(), body: JSON.stringify({ address_id: addressId, discount_code: code.trim() || null, idempotency_key: crypto.randomUUID() }) });
-    const body = await response.json();
-    if (!response.ok) return setMessage(body.error ?? "Checkout could not be created.");
-    setCheckout(body.checkout);
-    const qr = await fetch("/api/payment-config?amount=" + body.checkout.final_amount_paise + "&reference=" + encodeURIComponent(body.checkout.checkout_reference));
-    const paymentBody = await qr.json(); setPayment(paymentBody);
-    setMessage(paymentBody.enabled ? "Checkout quote created. Pay the exact amount, then submit your claim." : "Checkout quote created, but payment collection is currently unavailable.");
+    const fingerprint = `${addressId}|${code.trim().toUpperCase()}`;
+    if (checkoutFingerprint.current !== fingerprint) { checkoutFingerprint.current = fingerprint; checkoutIdempotencyKey.current = null; }
+    setCreatingCheckout(true); setMessage("Creating your checkout…");
+    try {
+      const response = await fetch("/api/checkouts", { method: "POST", headers: await headers(), body: JSON.stringify({ address_id: addressId, discount_code: code.trim() || null, idempotency_key: stableKey(checkoutIdempotencyKey) }) });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error ?? "Checkout could not be created.");
+      setCheckout(body.checkout);
+      const qr = await fetch("/api/payment-config?amount=" + body.checkout.final_amount_paise + "&reference=" + encodeURIComponent(body.checkout.checkout_reference));
+      const paymentBody = await qr.json(); setPayment(paymentBody); paymentIdempotencyKey.current = null;
+      setMessage(body.reused ? "Existing checkout restored. Pay the exact amount, then submit your claim." : paymentBody.enabled ? "Checkout quote created. Pay the exact amount, then submit your claim." : "Checkout quote created, but payment collection is currently unavailable.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Checkout could not be created. Retry the same action."); } finally { setCreatingCheckout(false); }
   };
 
   const submitEvidence = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (submittingEvidence) return;
     if (!file || !checkout) return setMessage("Choose a payment screenshot.");
-    const data = new FormData(event.currentTarget as HTMLFormElement); data.set("screenshot", file);
-    const response = await fetch("/api/checkouts/" + checkout.id + "/payment-submissions", { method: "POST", headers: { authorization: "Bearer " + await token() }, body: data });
-    const body = await response.json();
-    if (!response.ok) return setMessage(body.error ?? "Evidence could not be submitted.");
-    setCheckout({ ...checkout, status: "PAYMENT_SUBMITTED" }); setMessage("Payment claim submitted for manual review. It is not confirmed.");
+    setSubmittingEvidence(true); setMessage("Submitting payment details…");
+    try { const data = new FormData(event.currentTarget as HTMLFormElement); data.set("screenshot", file); data.set("idempotency_key", stableKey(paymentIdempotencyKey)); const response = await fetch("/api/checkouts/" + checkout.id + "/payment-submissions", { method: "POST", headers: { authorization: "Bearer " + await token(), "x-idempotency-key": data.get("idempotency_key") as string }, body: data }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(body.error ?? "Evidence could not be submitted."); setCheckout({ ...checkout, status: "PAYMENT_SUBMITTED" }); setMessage(body.reused ? "Existing payment claim restored. It is pending verification." : "Payment claim submitted for manual review. It is not confirmed."); } catch (error) { setMessage(error instanceof Error ? error.message : "Payment evidence could not be submitted. Retry the same submission."); } finally { setSubmittingEvidence(false); }
   };
 
   if (checkout?.status === "PAYMENT_SUBMITTED") return <div className="checkout-flow"><p className="eyebrow">PAYMENT VERIFICATION PENDING</p><h2>{checkout.checkout_reference}</h2><p>Thank you for shopping with WeDrip. We have received your payment details and are verifying your transaction. Your order will be confirmed once your payment has been verified.</p><div className="checkout-flow-actions"><a href={`/api/checkouts/${checkout.id}/receipt`}>DOWNLOAD PROVISIONAL RECEIPT</a><Link href="/account/orders">VIEW PAYMENT STATUS</Link></div></div>;
@@ -91,7 +101,7 @@ export function CheckoutForm() {
     <section className="checkout-section"><p className="eyebrow">CONTACT DETAILS</p><label>Email address<input type="email" value={email} readOnly required autoComplete="email" aria-describedby="checkout-email-help" /></label><small id="checkout-email-help">This authenticated account email receives checkout and payment updates.</small></section>
     <section className="checkout-section"><p className="eyebrow">DELIVERY DETAILS</p>{addresses.length > 0 && <div className="address-options">{addresses.map((address) => <label className={"address-option" + (addressId === address.id ? " selected" : "")} key={address.id}><input type="radio" name="address" checked={addressId === address.id} onChange={() => setAddressId(address.id)} /><span><strong>{address.name}</strong><small>{address.address_line_1 ?? address.address}<br />{address.city}, {address.state} {address.postal_code}</small></span></label>)}</div>}<form className="account-form" onSubmit={saveAddress}><p className="eyebrow">ADD NEW ADDRESS</p>{Object.entries(form).map(([key, value]) => <label key={key}>{key.replaceAll("_", " ")}<input value={value} required={!key.includes("2")} onChange={(event) => setForm({ ...form, [key]: event.target.value })} /></label>)}<button type="submit">SAVE ADDRESS</button></form></section>
     <section className="checkout-section"><p className="eyebrow">DISCOUNT</p><input placeholder="Promo code (optional)" value={code} onChange={(event) => setCode(event.target.value)} /></section>
-    {checkout ? <section className="checkout-section"><p className="eyebrow">{payment?.enabled ? "PAYMENT" : "PAYMENT / UNAVAILABLE"}</p><p>Checkout reference: <strong>{checkout.checkout_reference}</strong></p><h2>{formatPrice(checkout.final_amount_paise)}</h2>{payment?.enabled ? <><p>Pay exactly to {payment.merchant_name} ({payment.vpa}).</p>{payment.qr_image_url && <img src={payment.qr_image_url} alt="Official WeDrip UPI payment QR" width={280} height={280} />} {payment.upi_uri && <a href={payment.upi_uri}>OPEN IN A UPI APP</a>}<form className="account-form" onSubmit={submitEvidence}><label>Payer name<input name="payer_name" required /></label><label>Payer UPI ID<input name="payer_vpa" required /></label><label>Amount paid (INR)<input name="reported_amount_inr" type="number" min="0.01" step="0.01" required /></label><label>UTR / transaction reference<input name="utr" required /></label><label>Screenshot<input name="screenshot" type="file" accept="image/jpeg,image/png,image/webp" required onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></label><label>Note (optional)<textarea name="note" /></label><button type="submit">SUBMIT PAYMENT CLAIM</button></form></> : <div className="checkout-not-configured"><strong>Quote created successfully.</strong><p>Manual payment collection is not active because the approved merchant configuration is unavailable. No payment was requested and no order was confirmed.</p></div>}</section> : <button className="checkout-submit" type="button" onClick={createCheckout}>CREATE CHECKOUT QUOTE</button>}
+    {checkout ? <section className="checkout-section"><p className="eyebrow">{payment?.enabled ? "PAYMENT" : "PAYMENT / UNAVAILABLE"}</p><p>Checkout reference: <strong>{checkout.checkout_reference}</strong></p><h2>{formatPrice(checkout.final_amount_paise)}</h2>{payment?.enabled ? <><p>Pay exactly to {payment.merchant_name} ({payment.vpa}).</p>{payment.qr_image_url && <img src={payment.qr_image_url} alt="Official WeDrip UPI payment QR" width={280} height={280} />} {payment.upi_uri && <a href={payment.upi_uri}>OPEN IN A UPI APP</a>}<form className="account-form" onSubmit={submitEvidence}><label>Payer name<input name="payer_name" required /></label><label>Payer UPI ID<input name="payer_vpa" required /></label><label>Amount paid (INR)<input name="reported_amount_inr" type="number" min="0.01" step="0.01" required /></label><label>UTR / transaction reference<input name="utr" required /></label><label>Screenshot<input name="screenshot" type="file" accept="image/jpeg,image/png,image/webp" required onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></label><label>Note (optional)<textarea name="note" /></label><button type="submit" disabled={submittingEvidence}>{submittingEvidence ? "SUBMITTING PAYMENT…" : "SUBMIT PAYMENT CLAIM"}</button></form></> : <div className="checkout-not-configured"><strong>Quote created successfully.</strong><p>Manual payment collection is not active because the approved merchant configuration is unavailable. No payment was requested and no order was confirmed.</p></div>}</section> : <button className="checkout-submit" type="button" onClick={createCheckout} disabled={creatingCheckout}>{creatingCheckout ? "CREATING CHECKOUT…" : "CREATE CHECKOUT QUOTE"}</button>}
     {message && <p role="status">{message}</p>}<small><Link href="/bag">Return to bag</Link></small>
   </div>;
 }
