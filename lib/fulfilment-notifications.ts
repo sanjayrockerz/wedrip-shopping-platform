@@ -44,7 +44,7 @@ export function publicImageUrl(value: unknown) {
   if (!image) return null;
   if (/^https:\/\//i.test(image)) return image;
   if (/^http:\/\//i.test(image)) return null;
-  const origin = process.env.NEXT_PUBLIC_APP_URL ?? "https://wedrip-editorial.vercel.app";
+  const origin = process.env.WEDRIP_APP_URL ?? "https://wedrip-editorial.vercel.app";
   return `${origin.replace(/\/$/, "")}/${image.replace(/^\//, "")}`;
 }
 function normalizedAddress(value: unknown) {
