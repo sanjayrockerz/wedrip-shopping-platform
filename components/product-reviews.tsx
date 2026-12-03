@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Star } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -19,9 +20,34 @@ export function ProductReviews({ productId }: { productId: string }) {
   const [comment, setComment] = useState("");
   const [message, setMessage] = useState("Loading reviews…");
   const [busy, setBusy] = useState(false);
-  const load = useCallback(async () => { const session = (await supabaseBrowserClient?.auth.getSession())?.data.session; const response = await fetch(`/api/products/${productId}/reviews`, { headers: session ? { authorization: `Bearer ${session.access_token}` } : {}, cache: "no-store" }); if (!response.ok) return setMessage("Reviews are temporarily unavailable."); const next = await response.json() as ReviewPayload; setPayload(next); if (next.own_review) { setRating(next.own_review.rating); setComment(next.own_review.comment ?? ""); } setMessage(""); }, [productId]);
+  const load = useCallback(async () => {
+    try {
+      const session = (await supabaseBrowserClient?.auth.getSession())?.data.session;
+      const response = await fetch(`/api/products/${productId}/reviews`, { headers: session ? { authorization: `Bearer ${session.access_token}` } : {}, cache: "no-store" });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error ?? "Reviews are temporarily unavailable.");
+      const next = body as ReviewPayload;
+      setPayload(next);
+      if (next.own_review) { setRating(next.own_review.rating); setComment(next.own_review.comment ?? ""); }
+      setMessage("");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Reviews are temporarily unavailable."); }
+  }, [productId]);
   useEffect(() => { const timer = window.setTimeout(() => void load(), 0); return () => window.clearTimeout(timer); }, [load]);
-  const submit = async (event: React.FormEvent) => { event.preventDefault(); const session = (await supabaseBrowserClient?.auth.getSession())?.data.session; if (!session) { router.push(`/login?returnTo=${encodeURIComponent(window.location.pathname)}`); return; } if (!rating) return setMessage("Choose a star rating before submitting."); setBusy(true); setMessage(""); const response = await fetch(`/api/products/${productId}/reviews`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ rating, comment }) }); const body = await response.json().catch(() => ({})); setBusy(false); setMessage(response.ok ? "Review saved and queued for moderation." : body.error ?? "Review could not be saved."); if (response.ok) void load(); };
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    try {
+      const session = (await supabaseBrowserClient?.auth.getSession())?.data.session;
+      if (!session) { router.push(`/login?returnTo=${encodeURIComponent(window.location.pathname)}`); return; }
+      if (!rating) { setMessage("Choose a star rating before submitting."); return; }
+      setBusy(true); setMessage("");
+      const response = await fetch(`/api/products/${productId}/reviews`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ rating, comment }) });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error ?? "Review could not be saved.");
+      await load();
+      setMessage("Review published.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Review could not be saved."); } finally { setBusy(false); }
+  };
   const summary = payload?.summary ?? { average_rating: 0, review_count: 0, distribution: {} };
-  return <section className="product-reviews" aria-labelledby="reviews-heading"><div className="product-reviews-head"><div><p className="eyebrow">CUSTOMER NOTES</p><h2 id="reviews-heading">RATINGS / REVIEWS</h2></div><div className="rating-summary"><strong>{Number(summary.average_rating).toFixed(1)}</strong><Stars value={Number(summary.average_rating)} label={`${summary.average_rating} out of 5 stars`} /><span>{summary.review_count} {summary.review_count === 1 ? "review" : "reviews"}</span></div></div><div className="review-layout"><div className="review-list">{payload?.reviews.length ? payload.reviews.map((review) => <article className="review-card" key={review.id}><div><Stars value={review.rating} label={`${review.rating} out of 5 stars`} /><small>{review.verified_order_id ? "VERIFIED PURCHASE" : "CUSTOMER REVIEW"}</small></div>{review.comment && <p>{review.comment}</p>}<time dateTime={review.created_at}>{new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(review.created_at))}</time></article>) : <p className="review-empty">No approved notes yet. Be the first verified customer to leave a mark.</p>}</div><form className="review-form" onSubmit={submit}><p className="eyebrow">YOUR EXPERIENCE</p><label>RATING <Stars value={rating} label={rating ? `${rating} stars selected` : "Choose a rating"} interactive onChange={setRating} /></label><label>COMMENT <textarea maxLength={1000} value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Optional — tell us about the object." /><small>{comment.length}/1000</small></label><button type="submit" disabled={busy}>{busy ? "SAVING…" : payload?.own_review ? "UPDATE REVIEW" : "SUBMIT REVIEW"}</button><p className="review-helper">Verified purchase required. Ratings are reviewed before publication.</p>{message && <p className="review-message" role="status">{message}</p>}</form></div></section>;
+  return <section className="product-reviews" aria-labelledby="reviews-heading"><div className="product-reviews-head"><div><p className="eyebrow">CUSTOMER NOTES</p><h2 id="reviews-heading">RATINGS / REVIEWS</h2></div><div className="rating-summary"><strong>{Number(summary.average_rating).toFixed(1)}</strong><Stars value={Number(summary.average_rating)} label={`${summary.average_rating} out of 5 stars`} /><span>{summary.review_count} {summary.review_count === 1 ? "review" : "reviews"}</span></div></div><div className="review-layout"><div className="review-list">{payload?.reviews.length ? payload.reviews.map((review) => <article className="review-card" key={review.id}><div><Stars value={review.rating} label={`${review.rating} out of 5 stars`} /><small>{review.verified_order_id ? "VERIFIED PURCHASE" : "CUSTOMER REVIEW"}</small></div>{review.comment && <p>{review.comment}</p>}<time dateTime={review.created_at}>{new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(review.created_at))}</time></article>) : <p className="review-empty">No customer notes yet. Be the first to leave a mark.</p>}</div><form className="review-form" onSubmit={submit}><p className="eyebrow">YOUR EXPERIENCE</p><label>RATING <Stars value={rating} label={rating ? `${rating} stars selected` : "Choose a rating"} interactive onChange={setRating} /></label><label>COMMENT <textarea maxLength={1000} value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Optional — tell us about the object." /><small>{comment.length}/1000</small></label><button type="submit" disabled={busy}>{busy ? "SAVING…" : payload?.own_review ? "UPDATE REVIEW" : "SUBMIT REVIEW"}</button><p className="review-helper">Any signed-in customer can rate this product. Reviews publish immediately.</p>{message && <p className="review-message" role="status">{message}</p>}<Link href={`/login?returnTo=${encodeURIComponent(typeof window === "undefined" ? "/" : window.location.pathname)}`}>SIGN IN TO REVIEW</Link></form></div></section>;
 }

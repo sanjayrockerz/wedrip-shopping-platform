@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthedSupabase } from "@/lib/supabase/request";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
-const headers = { "Cache-Control": "public, max-age=30, stale-while-revalidate=120" };
+const headers = { "Cache-Control": "no-store" };
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -10,20 +10,18 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!uuidPattern.test(id)) return NextResponse.json({ summary: { average_rating: 0, review_count: 0, distribution: {} }, reviews: [], own_review: null }, { headers });
   const client = getSupabaseServerClient();
   if (!client) return NextResponse.json({ summary: { average_rating: 0, review_count: 0, distribution: {} }, reviews: [], own_review: null }, { headers });
-  const [{ data: summary }, { data: reviews, error }] = await Promise.all([
+  const [{ data: summary, error: summaryError }, { data: reviews, error }] = await Promise.all([
     client.rpc("product_review_summary", { p_product_id: id }),
     client.from("product_reviews").select("id,product_id,rating,comment,moderation_status,verified_order_id,created_at,updated_at").eq("product_id", id).eq("moderation_status", "APPROVED").order("created_at", { ascending: false }).order("id", { ascending: false }).limit(20),
   ]);
-  // Keep catalog pages healthy while an environment is being migrated. The
-  // review section shows its empty state until the forward-only table exists.
-  if (error) return NextResponse.json({ summary: { average_rating: 0, review_count: 0, distribution: {} }, reviews: [], own_review: null }, { headers });
+  if (summaryError || error) return NextResponse.json({ error: "Reviews are temporarily unavailable." }, { status: 503, headers });
 
   let ownReview = null;
   if (request.headers.get("authorization")) {
     const auth = await getAuthedSupabase(request);
     if (!("error" in auth)) {
       const result = await auth.client.from("product_reviews").select("id,product_id,rating,comment,moderation_status,verified_order_id,created_at,updated_at").eq("product_id", id).eq("user_id", auth.user.id).maybeSingle();
-      ownReview = result.data ?? null;
+      if (!result.error) ownReview = result.data ?? null;
     }
   }
   return NextResponse.json({ summary: summary ?? { average_rating: 0, review_count: 0, distribution: {} }, reviews: reviews ?? [], own_review: ownReview }, { headers });
@@ -40,6 +38,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { id } = await params;
   if (!uuidPattern.test(id)) return NextResponse.json({ error: "This product is not yet connected to the review catalogue." }, { status: 422 });
   const { data, error } = await auth.client.rpc("submit_product_review", { p_product_id: id, p_rating: rating, p_comment: comment || null });
-  if (error) return NextResponse.json({ error: error.message }, { status: 403 });
+  if (error) {
+    const status = /rating|comment/i.test(error.message) ? 422 : /duplicate|unique/i.test(error.message) ? 409 : 500;
+    return NextResponse.json({ error: status === 500 ? "Review could not be saved. Please try again." : error.message }, { status, headers });
+  }
   return NextResponse.json({ review: data }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }

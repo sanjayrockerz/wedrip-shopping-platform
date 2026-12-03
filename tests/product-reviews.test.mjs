@@ -2,30 +2,31 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("product review migration enforces verified one-per-customer ratings", async () => {
-  const sql = await readFile(new URL("../supabase/migrations/20261203000200_product_reviews.sql", import.meta.url), "utf8");
-  assert.match(sql, /rating integer not null check \(rating between 1 and 5\)/i);
-  assert.match(sql, /unique\(product_id, user_id\)/i);
-  assert.match(sql, /o\.payment_status = 'PAID'/i);
-  assert.match(sql, /submit_product_review/);
-  assert.match(sql, /moderation_status = 'PENDING'/i);
-  assert.match(sql, /char_length\(v_comment\) > 1000/i);
+test("product review migration allows authenticated one-per-product reviews and immediate publication", async () => {
+  const sql = await readFile(new URL("../supabase/migrations/20261203000400_open_product_reviews.sql", import.meta.url), "utf8");
+  assert.match(sql, /on conflict \(product_id, user_id\) do update/i);
+  assert.match(sql, /values \(p_product_id, v_user, p_rating, v_comment, 'APPROVED'\)/i);
+  assert.doesNotMatch(sql, /payment_status\s*=\s*'PAID'/i);
+  assert.doesNotMatch(sql, /confirmed purchase is required/i);
 });
 
-test("review API validates ratings and limits comments server-side", async () => {
+test("review API validates ratings, returns schema failures, and disables cache", async () => {
   const source = await readFile(new URL("../app/api/products/[id]/reviews/route.ts", import.meta.url), "utf8");
   assert.match(source, /rating < 1 \|\| rating > 5/);
   assert.match(source, /comment\.length > 1000/);
   assert.match(source, /submit_product_review/);
-  assert.match(source, /authorization/);
+  assert.match(source, /Cache-Control.*no-store/);
+  assert.match(source, /status: 503/);
 });
 
-test("product review UI supports keyboard-accessible five-star selection and optional comments", async () => {
+test("product review UI supports accessible stars, optional comments, and terminating submission state", async () => {
   const source = await readFile(new URL("../components/product-reviews.tsx", import.meta.url), "utf8");
   assert.match(source, /"radiogroup"/);
-  assert.match(source, /role=\"radio\"/);
+  assert.match(source, /role="radio"/);
   assert.match(source, /maxLength=\{1000\}/);
-  assert.match(source, /SUBMIT REVIEW/);
+  assert.match(source, /finally \{ setBusy\(false\); \}/);
+  assert.match(source, /Any signed-in customer can rate this product/);
+  assert.doesNotMatch(source, /Verified purchase required/);
 });
 
 test("gallery navigation preloads adjacent images and resets for a new product colour", async () => {
