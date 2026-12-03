@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
-import { fulfilmentNotificationsEnabled, loadSafeNotificationOrder, redactProviderError, sendProviderMessage } from "@/lib/fulfilment-notifications";
+import { fulfilmentNotificationsEnabled, loadSafeNotificationOrder, publicImageUrl, redactProviderError, sendProviderMessage } from "@/lib/fulfilment-notifications";
 
 async function processNotifications(request: NextRequest) {
   const secret = process.env.WEDRIP_NOTIFICATION_WORKER_SECRET;
@@ -43,8 +43,8 @@ async function processNotifications(request: NextRequest) {
       const items = rawItems.map((item: Record<string, unknown>) => {
         const snapshot = (item.variant_snapshot && typeof item.variant_snapshot === "object" ? item.variant_snapshot : {}) as Record<string, unknown>;
         return merchantMessage
-          ? { product_name: item.product_name, size: item.size, quantity: item.quantity, image_url: snapshot.image ?? null }
-          : { ...item, image_url: snapshot.image ?? null };
+          ? { product_name: item.product_name, size: item.size, quantity: item.quantity, image_url: publicImageUrl(snapshot.image) }
+          : { ...item, image_url: publicImageUrl(snapshot.image) };
       });
       const imageUrls = items.map((item: Record<string, unknown>) => item.image_url).filter((value: unknown): value is string => typeof value === "string" && value.length > 0);
       const payload = {
@@ -53,6 +53,7 @@ async function processNotifications(request: NextRequest) {
         order_number: order?.order_number,
         checkout_reference: checkout?.checkout_reference ?? event.payload?.checkout_reference,
         customer_name: snapshot?.full_name ?? undefined,
+        customer_phone: snapshot?.phone ?? (order?.shipping_address as Record<string, unknown> | null)?.phone ?? undefined,
         amount_paise: event.payload?.amount_paise ?? (merchantMessage ? undefined : order?.total_paise),
         reported_amount_paise: event.payload?.reported_amount_paise ?? undefined,
         submitted_at: event.payload?.submitted_at ?? undefined,

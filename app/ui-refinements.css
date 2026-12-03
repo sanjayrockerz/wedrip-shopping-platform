@@ -43,25 +43,4 @@ footer small { display: block; margin-top: 1.5rem; font-size: clamp(.7rem, .78vw
   .home-catalog .catalog-heading > div::after { width: 2.5rem; }
 }
 
-/* Keep the hero editorial and compact enough that Featured Objects lands in the first fold. */
-@media (min-width: 901px) {
-  .editorial-hero {
-    height: auto;
-    min-height: 0;
-    align-items: start;
-    gap: clamp(2rem, 4vw, 4rem);
-    margin-top: -20rem;
-    padding: 24px var(--gutter) 20px;
-  }
-  .hero-copy { padding-top: clamp(.75rem, 1.8vw, 1.75rem); }
-  .hero-copy .eyebrow { margin-bottom: clamp(1.5rem, 2.5vw, 2.5rem); }
-  .hero-copy h1 { font-size: clamp(3.2rem, 4.2vw, 3.9rem); }
-  .hero-copy h1 strong { white-space: nowrap; }
-  .hero-description { margin-block: clamp(1.35rem, 2vw, 2rem); }
-  .hero-gallery { height: 360px; min-height: 0; }
-  .hero-gallery figure { height: 100%; aspect-ratio: auto; }
-  .home-catalog { height: auto; margin-top: -9rem; padding-bottom: 6rem; }
-  .home-catalog .catalog-heading { height: auto; margin-bottom: 1.9rem; }
-  .home-catalog .product-grid { height: auto; }
-  .home-catalog .catalog-media { height: auto; aspect-ratio: 1 / .72; }
-}
+/* Homepage spacing is owned by hero-responsive.css. Keep sections in normal flow. */
