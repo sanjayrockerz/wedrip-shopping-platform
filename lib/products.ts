@@ -33,10 +33,13 @@ export type Product = {
   gsm: number | null;
   isFeatured: boolean;
   displayOrder: number;
+  /** Only populated when Supabase provides a real image-backed colour variant. */
+  colorVariants?: ProductColorVariant[];
 };
 
 export type CatalogCategory = { name: string; slug: string; count: number; image: Product };
 export type ProductVariant = { id: string; product_id: string; size: string; color: string | null; sku: string | null; price_paise: number | null; stock_quantity: number | null; active: boolean };
+export type ProductColorVariant = { id: string; color: string; imageUrl: string; available: boolean };
 
 export function getProductGallery(product: Product): string[] {
   const images = [product.primaryImageUrl];

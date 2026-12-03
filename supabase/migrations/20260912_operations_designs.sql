@@ -11,12 +11,12 @@ create table if not exists public.audit_logs (
 create index if not exists audit_logs_created_idx on public.audit_logs(created_at desc);
 create index if not exists audit_logs_entity_idx on public.audit_logs(entity_type, entity_id);
 alter table public.audit_logs enable row level security;
-create policy "Users create own audit events" on public.audit_logs for insert with check (auth.uid() = actor_user_id);
-create policy "Admins read audit events" on public.audit_logs for select using (public.user_is_admin());
+drop policy if exists "Users create own audit events" on public.audit_logs; create policy "Users create own audit events" on public.audit_logs for insert with check (auth.uid() = actor_user_id);
+drop policy if exists "Admins read audit events" on public.audit_logs; create policy "Admins read audit events" on public.audit_logs for select using (public.user_is_admin());
 
-create policy "Design owners upload private files" on storage.objects for insert to authenticated with check (bucket_id = 'customer-designs' and (storage.foldername(name))[1] = auth.uid()::text);
-create policy "Design owners read private files" on storage.objects for select to authenticated using (bucket_id = 'customer-designs' and ((storage.foldername(name))[1] = auth.uid()::text or public.user_is_admin()));
-create policy "Design admins manage private files" on storage.objects for update to authenticated using (bucket_id = 'customer-designs' and public.user_is_admin()) with check (bucket_id = 'customer-designs' and public.user_is_admin());
+drop policy if exists "Design owners upload private files" on storage.objects; create policy "Design owners upload private files" on storage.objects for insert to authenticated with check (bucket_id = 'customer-designs' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Design owners read private files" on storage.objects; create policy "Design owners read private files" on storage.objects for select to authenticated using (bucket_id = 'customer-designs' and ((storage.foldername(name))[1] = auth.uid()::text or public.user_is_admin()));
+drop policy if exists "Design admins manage private files" on storage.objects; create policy "Design admins manage private files" on storage.objects for update to authenticated using (bucket_id = 'customer-designs' and public.user_is_admin()) with check (bucket_id = 'customer-designs' and public.user_is_admin());
 
 alter table public.notification_events add column if not exists recipient text;
 alter table public.notification_events add column if not exists provider_message_id text;
@@ -30,8 +30,8 @@ create table if not exists public.whatsapp_messages (
   recipient text not null, event_type text not null, provider_message_id text, status text not null default 'NOT_CONFIGURED' check (status in ('PENDING','SENT','FAILED','NOT_CONFIGURED')), failure_reason text, created_at timestamptz not null default now(), sent_at timestamptz
 );
 alter table public.email_templates enable row level security; alter table public.whatsapp_messages enable row level security;
-create policy "Admins manage email templates" on public.email_templates for all using (public.user_is_admin()) with check (public.user_is_admin());
-create policy "Admins manage WhatsApp messages" on public.whatsapp_messages for all using (public.user_is_admin()) with check (public.user_is_admin());
+drop policy if exists "Admins manage email templates" on public.email_templates; create policy "Admins manage email templates" on public.email_templates for all using (public.user_is_admin()) with check (public.user_is_admin());
+drop policy if exists "Admins manage WhatsApp messages" on public.whatsapp_messages; create policy "Admins manage WhatsApp messages" on public.whatsapp_messages for all using (public.user_is_admin()) with check (public.user_is_admin());
 
 insert into public.email_templates(key,subject_template,body_template) values
 ('WELCOME','Welcome to WeDrip, {{customer_name}}','Welcome to WeDrip.'),

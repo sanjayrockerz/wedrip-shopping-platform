@@ -4,8 +4,11 @@ import { fulfilmentNotificationsEnabled, loadSafeNotificationOrder, redactProvid
 
 async function processNotifications(request: NextRequest) {
   const secret = process.env.WEDRIP_NOTIFICATION_WORKER_SECRET;
+  const cronSecret = process.env.CRON_SECRET;
   const bearer = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!secret || (request.headers.get("x-wedrip-worker-secret") !== secret && bearer !== secret)) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  const workerAuthorized = Boolean(secret && (request.headers.get("x-wedrip-worker-secret") === secret || bearer === secret));
+  const cronAuthorized = Boolean(cronSecret && bearer === cronSecret);
+  if (!workerAuthorized && !cronAuthorized) return Response.json({ error: "Unauthorized" }, { status: 401 });
   if (!fulfilmentNotificationsEnabled()) return Response.json({ status: "BLOCKED", reason: "Fulfilment notification delivery is disabled." }, { status: 503 });
   const client = getSupabaseAdminClient();
   if (!client) return Response.json({ status: "BLOCKED", reason: "Privileged database adapter is not configured." }, { status: 503 });
@@ -51,12 +54,20 @@ async function processNotifications(request: NextRequest) {
         checkout_reference: checkout?.checkout_reference ?? event.payload?.checkout_reference,
         customer_name: snapshot?.full_name ?? undefined,
         amount_paise: event.payload?.amount_paise ?? (merchantMessage ? undefined : order?.total_paise),
+        reported_amount_paise: event.payload?.reported_amount_paise ?? undefined,
+        submitted_at: event.payload?.submitted_at ?? undefined,
+        payment_reference: event.payload?.payment_reference ?? undefined,
+        payment_method: event.payload?.payment_method ?? (order ? "UPI" : undefined),
+        subtotal_paise: order?.subtotal_paise,
+        discount_paise: order?.discount_paise,
+        shipping_paise: order?.shipping_paise,
+        tax_paise: order?.tax_paise,
         payment_page_url: event.payload?.payment_page_path ? `${process.env.NEXT_PUBLIC_APP_URL ?? "https://wedrip-editorial.vercel.app"}${event.payload.payment_page_path}` : undefined,
         status: order?.status,
         items,
         image_urls: imageUrls,
         message_text: merchantMessage ? "Payment verified. Please prepare the WeDrip order and use the attached product image." : undefined,
-        address: merchantMessage ? order?.shipping_address : undefined,
+        address: order?.shipping_address,
         total_paise: merchantMessage ? undefined : order?.total_paise,
       };
       const messageId = await sendProviderMessage(event.channel, recipient ?? "", payload, event.idempotency_key);

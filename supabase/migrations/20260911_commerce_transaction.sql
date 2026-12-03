@@ -98,29 +98,29 @@ alter table public.order_status_history enable row level security; alter table p
 alter table public.design_versions enable row level security; alter table public.design_approvals enable row level security;
 alter table public.notification_events enable row level security; alter table public.payment_events enable row level security;
 
-create policy "Public read active variants" on public.product_variants for select to anon, authenticated using (active = true);
-create policy "Users manage own cart" on public.carts for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "Users manage own cart items" on public.cart_items for all using (exists (select 1 from public.carts c where c.id = cart_id and c.user_id = auth.uid())) with check (exists (select 1 from public.carts c where c.id = cart_id and c.user_id = auth.uid()));
-create policy "Users read own order timeline" on public.order_status_history for select using (exists (select 1 from public.orders o where o.id = order_id and o.user_id = auth.uid()));
-create policy "Users manage own designs" on public.designs for all using (auth.uid() = customer_id) with check (auth.uid() = customer_id);
-create policy "Users read own design versions" on public.design_versions for select using (exists (select 1 from public.designs d where d.id = design_id and d.customer_id = auth.uid()));
-create policy "Users manage own approvals" on public.design_approvals for all using (auth.uid() = customer_id) with check (auth.uid() = customer_id);
-create policy "Users read own notifications" on public.notification_events for select using (auth.uid() = user_id);
-create policy "Users read own payment events" on public.payment_events for select using (exists (select 1 from public.orders o where o.id = order_id and o.user_id = auth.uid()));
+drop policy if exists "Public read active variants" on public.product_variants; create policy "Public read active variants" on public.product_variants for select to anon, authenticated using (active = true);
+drop policy if exists "Users manage own cart" on public.carts; create policy "Users manage own cart" on public.carts for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "Users manage own cart items" on public.cart_items; create policy "Users manage own cart items" on public.cart_items for all using (exists (select 1 from public.carts c where c.id = cart_id and c.user_id = auth.uid())) with check (exists (select 1 from public.carts c where c.id = cart_id and c.user_id = auth.uid()));
+drop policy if exists "Users read own order timeline" on public.order_status_history; create policy "Users read own order timeline" on public.order_status_history for select using (exists (select 1 from public.orders o where o.id = order_id and o.user_id = auth.uid()));
+drop policy if exists "Users manage own designs" on public.designs; create policy "Users manage own designs" on public.designs for all using (auth.uid() = customer_id) with check (auth.uid() = customer_id);
+drop policy if exists "Users read own design versions" on public.design_versions; create policy "Users read own design versions" on public.design_versions for select using (exists (select 1 from public.designs d where d.id = design_id and d.customer_id = auth.uid()));
+drop policy if exists "Users manage own approvals" on public.design_approvals; create policy "Users manage own approvals" on public.design_approvals for all using (auth.uid() = customer_id) with check (auth.uid() = customer_id);
+drop policy if exists "Users read own notifications" on public.notification_events; create policy "Users read own notifications" on public.notification_events for select using (auth.uid() = user_id);
+drop policy if exists "Users read own payment events" on public.payment_events; create policy "Users read own payment events" on public.payment_events for select using (exists (select 1 from public.orders o where o.id = order_id and o.user_id = auth.uid()));
 create or replace function public.user_is_admin() returns boolean language sql stable security definer set search_path = public as $$ select exists(select 1 from public.admin_users where user_id = auth.uid() and role in ('SUPER_ADMIN','ADMIN','ORDER_MANAGER')); $$;
-create policy "Admins manage orders" on public.orders for all using (public.user_is_admin()) with check (public.user_is_admin());
-create policy "Admins manage order items" on public.order_items for all using (public.user_is_admin()) with check (public.user_is_admin());
-create policy "Admins manage variants" on public.product_variants for all using (public.user_is_admin()) with check (public.user_is_admin());
+drop policy if exists "Admins manage orders" on public.orders; create policy "Admins manage orders" on public.orders for all using (public.user_is_admin()) with check (public.user_is_admin());
+drop policy if exists "Admins manage order items" on public.order_items; create policy "Admins manage order items" on public.order_items for all using (public.user_is_admin()) with check (public.user_is_admin());
+drop policy if exists "Admins manage variants" on public.product_variants; create policy "Admins manage variants" on public.product_variants for all using (public.user_is_admin()) with check (public.user_is_admin());
 
 create or replace function public.user_is_admin() returns boolean language sql stable security definer set search_path = public as $$ select exists(select 1 from public.admin_users where user_id = auth.uid() and role in ('SUPER_ADMIN','ADMIN','ORDER_MANAGER')); $$;
-create policy "Admins manage commerce operations" on public.promos for all using (public.user_is_admin()) with check (public.user_is_admin());
-create policy "Admins read redemptions" on public.promo_redemptions for select using (public.user_is_admin());
-create policy "Admins manage order timeline" on public.order_status_history for all using (public.user_is_admin()) with check (public.user_is_admin());
-create policy "Admins manage designs" on public.designs for all using (public.user_is_admin()) with check (public.user_is_admin());
-create policy "Admins manage design versions" on public.design_versions for all using (public.user_is_admin()) with check (public.user_is_admin());
-create policy "Admins manage design approvals" on public.design_approvals for all using (public.user_is_admin()) with check (public.user_is_admin());
-create policy "Admins manage notifications" on public.notification_events for all using (public.user_is_admin()) with check (public.user_is_admin());
-create policy "Admins manage payments" on public.payment_events for all using (public.user_is_admin()) with check (public.user_is_admin());
+drop policy if exists "Admins manage commerce operations" on public.promos; create policy "Admins manage commerce operations" on public.promos for all using (public.user_is_admin()) with check (public.user_is_admin());
+drop policy if exists "Admins read redemptions" on public.promo_redemptions; create policy "Admins read redemptions" on public.promo_redemptions for select using (public.user_is_admin());
+drop policy if exists "Admins manage order timeline" on public.order_status_history; create policy "Admins manage order timeline" on public.order_status_history for all using (public.user_is_admin()) with check (public.user_is_admin());
+drop policy if exists "Admins manage designs" on public.designs; create policy "Admins manage designs" on public.designs for all using (public.user_is_admin()) with check (public.user_is_admin());
+drop policy if exists "Admins manage design versions" on public.design_versions; create policy "Admins manage design versions" on public.design_versions for all using (public.user_is_admin()) with check (public.user_is_admin());
+drop policy if exists "Admins manage design approvals" on public.design_approvals; create policy "Admins manage design approvals" on public.design_approvals for all using (public.user_is_admin()) with check (public.user_is_admin());
+drop policy if exists "Admins manage notifications" on public.notification_events; create policy "Admins manage notifications" on public.notification_events for all using (public.user_is_admin()) with check (public.user_is_admin());
+drop policy if exists "Admins manage payments" on public.payment_events; create policy "Admins manage payments" on public.payment_events for all using (public.user_is_admin()) with check (public.user_is_admin());
 
 create or replace function public.create_order_from_cart(p_address_id uuid, p_discount_code text default null)
 returns public.orders language plpgsql security definer set search_path = public as $$

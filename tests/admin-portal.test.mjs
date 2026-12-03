@@ -19,7 +19,8 @@ test("admin portal has a dedicated login and protected dashboard routes", async 
   assert.match(sections, /getServerAdmin\(\[\.\.\.rolesForSection\(key\)\]\)/);
   assert.match(menu, /auth\.signOut/);
   assert.match(menu, /\/admin\/login/);
-  assert.match(notifications, /External email and WhatsApp delivery is disabled/);
+  assert.match(notifications, /Email automation is enabled and worker delivery is active/);
+  assert.match(notifications, /WhatsApp merchant handoff uses a pre-filled WhatsApp link/);
   assert.match(usersApi, /requireAdmin\(request, \["SUPER_ADMIN"\]\)/);
   assert.match(usersApi, /email_confirmed_at/);
   assert.match(usersApi, /ADMIN/);

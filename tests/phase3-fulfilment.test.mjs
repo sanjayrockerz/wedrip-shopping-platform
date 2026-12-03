@@ -12,3 +12,22 @@ test("outbox claims are concurrency-safe and bounded", () => { assert.match(sql,
 test("outbox retry has an authenticated update grant and confirmation trigger", () => { assert.match(sql, /grant select, update on public\.notification_outbox to authenticated/); assert.match(sql, /enqueue_buyer_order_confirmation/); });
 test("provider delivery is disabled by default and secrets stay server-side", async () => { const source = await readFile(new URL("../lib/fulfilment-notifications.ts", import.meta.url), "utf8"); const worker = await readFile(new URL("../app/api/internal/notifications/process/route.ts", import.meta.url), "utf8"); assert.match(source, /WEDRIP_FULFILMENT_NOTIFICATIONS_ENABLED/); assert.match(worker, /WEDRIP_NOTIFICATION_WORKER_SECRET/); assert.doesNotMatch(source, /NEXT_PUBLIC/); });
 test("legacy order creation cannot bypass manual payment verification", async () => { const source = await readFile(new URL("../app/api/orders/route.ts", import.meta.url), "utf8"); assert.match(source, /status: 410/); assert.doesNotMatch(source, /create_order_from_cart/); assert.match(sql, /revoke execute on function public\.create_order_from_cart\(uuid, text\) from authenticated/); });
+test("Brevo email transport is wired server-side via BREVO_API_KEY", async () => {
+  const source = await readFile(new URL("../lib/fulfilment-notifications.ts", import.meta.url), "utf8");
+  assert.match(source, /BREVO_API_KEY/);
+  assert.match(source, /https:\/\/api\.brevo\.com\/v3\/smtp\/email/);
+  assert.match(source, /"api-key": config\.brevoKey/);
+  assert.doesNotMatch(source, /NEXT_PUBLIC_BREVO/);
+});
+test("automatic outbox dispatch is awaited on lifecycle routes with cron fallback", async () => {
+  const checkout = await readFile(new URL("../app/api/checkouts/route.ts", import.meta.url), "utf8");
+  const approve = await readFile(new URL("../app/api/admin/payments/[id]/approve/route.ts", import.meta.url), "utf8");
+  const review = await readFile(new URL("../app/api/admin/payments/[id]/review/route.ts", import.meta.url), "utf8");
+  const order = await readFile(new URL("../app/api/admin/orders/[id]/route.ts", import.meta.url), "utf8");
+  const cron = await readFile(new URL("../vercel.json", import.meta.url), "utf8");
+  assert.match(checkout, /await triggerNotificationWorker\(request\.url\)/);
+  assert.match(approve, /await triggerNotificationWorker\(request\.url\)/);
+  assert.match(review, /await triggerNotificationWorker\(request\.url\)/);
+  assert.match(order, /await triggerNotificationWorker\(request\.url\)/);
+  assert.match(cron, /\/api\/internal\/notifications\/process/);
+});

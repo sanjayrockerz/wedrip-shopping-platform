@@ -9,7 +9,7 @@ const groups = [
   { label: "Overview", links: [["Dashboard", "/admin"]] },
   { label: "Commerce", links: [["Orders", "/admin/orders"], ["Payments", "/admin/payments"], ["Products", "/admin/products"], ["Inventory", "/admin/inventory"], ["Discounts", "/admin/discounts"]] },
   { label: "Operations", links: [["Customers", "/admin/customers"], ["Shippers", "/admin/shippers"], ["Notifications", "/admin/notifications"]] },
-  { label: "Content", links: [["Designs", "/admin/designs"]] },
+  { label: "Content", links: [["Designs", "/admin/designs"], ["Reviews", "/admin/reviews"]] },
   { label: "System", links: [["Audit logs", "/admin/audit-logs"], ["Settings", "/admin/settings"]] },
 ];
 

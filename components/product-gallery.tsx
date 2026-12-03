@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type ProductGalleryProps = { images: string[]; alt: string };
 
@@ -10,18 +10,24 @@ export function ProductGallery({ images, alt }: ProductGalleryProps) {
   const [active, setActive] = useState(0);
   const startX = useRef<number | null>(null);
   const total = images.length;
-  const go = (next: number) => setActive((next + total) % total);
+  const go = useCallback((next: number) => setActive(() => total ? (next + total) % total : 0), [total]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "ArrowLeft") setActive((current) => (current - 1 + total) % total);
-      if (event.key === "ArrowRight") setActive((current) => (current + 1) % total);
+      if (event.key === "ArrowLeft") go(active - 1);
+      if (event.key === "ArrowRight") go(active + 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, total]);
+  }, [active, go]);
 
-  return <div className="product-gallery" aria-label={`${alt} gallery`} onPointerDown={(event) => { startX.current = event.clientX; }} onPointerUp={(event) => { if (startX.current === null) return; const distance = event.clientX - startX.current; if (Math.abs(distance) > 40) go(active + (distance < 0 ? 1 : -1)); startX.current = null; }}>
+  useEffect(() => {
+    if (!total) return;
+    const nearby = [images[(active + 1) % total], images[(active - 1 + total) % total]];
+    nearby.forEach((src) => { const image = new window.Image(); image.decoding = "async"; image.src = src; });
+  }, [active, images, total]);
+
+  return <div className="product-gallery" aria-label={`${alt} gallery`} onPointerDown={(event) => { startX.current = event.clientX; }} onPointerUp={(event) => { if (startX.current === null) return; const distance = event.clientX - startX.current; if (Math.abs(distance) > 40) go(active + (distance < 0 ? 1 : -1)); startX.current = null; }} onPointerCancel={() => { startX.current = null; }}>
     <div className="gallery-stage">
       <Image src={images[active]} alt={`${alt}, view ${active + 1} of ${total}`} fill priority={active === 0} sizes="(max-width: 700px) 100vw, 56vw" />
       {total > 1 && <><button type="button" className="gallery-arrow gallery-arrow-left" onClick={() => go(active - 1)} aria-label="Previous product image"><ChevronLeft size={20} /></button><button type="button" className="gallery-arrow gallery-arrow-right" onClick={() => go(active + 1)} aria-label="Next product image"><ChevronRight size={20} /></button></>}
