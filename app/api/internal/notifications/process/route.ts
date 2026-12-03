@@ -63,6 +63,8 @@ async function processNotifications(request: NextRequest) {
         shipping_paise: order?.shipping_paise,
         tax_paise: order?.tax_paise,
         payment_page_url: event.payload?.payment_page_path ? `${process.env.NEXT_PUBLIC_APP_URL ?? "https://wedrip-editorial.vercel.app"}${event.payload.payment_page_path}` : undefined,
+        invoice_url: order?.id && !merchantMessage ? `${process.env.NEXT_PUBLIC_APP_URL ?? "https://wedrip-editorial.vercel.app"}/api/orders/${order.id}/invoice` : undefined,
+        receipt_url: event.payload?.checkout_id && !merchantMessage ? `${process.env.NEXT_PUBLIC_APP_URL ?? "https://wedrip-editorial.vercel.app"}/api/checkouts/${event.payload.checkout_id}/receipt` : undefined,
         status: order?.status,
         items,
         image_urls: imageUrls,
@@ -70,6 +72,7 @@ async function processNotifications(request: NextRequest) {
         address: order?.shipping_address,
         total_paise: merchantMessage ? undefined : order?.total_paise,
       };
+      await client.from("notification_outbox").update({ recipient_address: recipient ?? null }).eq("id", event.id);
       const messageId = await sendProviderMessage(event.channel, recipient ?? "", payload, event.idempotency_key);
       await client.rpc("complete_notification_outbox", { p_id: event.id, p_worker_id: worker, p_provider_message_id: messageId, p_error: null, p_retry: true });
       results.push({ id: event.id, status: "SENT" });

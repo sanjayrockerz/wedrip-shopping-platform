@@ -83,7 +83,7 @@ export function CheckoutForm() {
     setCheckout({ ...checkout, status: "PAYMENT_SUBMITTED" }); setMessage("Payment claim submitted for manual review. It is not confirmed.");
   };
 
-  if (checkout?.status === "PAYMENT_SUBMITTED") return <div className="checkout-flow"><p className="eyebrow">PAYMENT VERIFICATION PENDING</p><h2>{checkout.checkout_reference}</h2><p>We have received your payment details. Our team is verifying the transfer. Your order will be confirmed once the payment is verified.</p><Link href="/account/orders">VIEW PAYMENT STATUS</Link></div>;
+  if (checkout?.status === "PAYMENT_SUBMITTED") return <div className="checkout-flow"><p className="eyebrow">PAYMENT VERIFICATION PENDING</p><h2>{checkout.checkout_reference}</h2><p>Thank you for shopping with WeDrip. We have received your payment details and are verifying your transaction. Your order will be confirmed once your payment has been verified.</p><div className="checkout-flow-actions"><a href={`/api/checkouts/${checkout.id}/receipt`}>DOWNLOAD PROVISIONAL RECEIPT</a><Link href="/account/orders">VIEW PAYMENT STATUS</Link></div></div>;
   if (checkout?.status === "VERIFIED") return <div className="checkout-flow"><p className="eyebrow">ORDER CONFIRMED</p><h2>{checkout.checkout_reference}</h2><p>Your payment was verified and your WeDrip order is confirmed.</p><Link href="/account/orders">VIEW ORDER</Link></div>;
   if (checkout?.status === "REJECTED") return <div className="checkout-flow"><p className="eyebrow">PAYMENT UPDATE</p><h2>{checkout.checkout_reference}</h2><p>We could not verify the submitted payment details. Please contact WeDrip Support with this reference and do not pay again immediately.</p><Link href="/account/orders">VIEW PAYMENT STATUS</Link></div>;
 
