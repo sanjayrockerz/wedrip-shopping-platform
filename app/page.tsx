@@ -2,7 +2,6 @@ import Link from "next/link";
 import { getCatalogProducts, getFeaturedProducts, starterProducts } from "@/lib/products";
 import { HomeCatalog } from "@/components/home-catalog";
 import { SiteHeader } from "@/components/site-header";
-import "./hero-responsive.css";
 
 export const dynamic = "force-dynamic";
 
