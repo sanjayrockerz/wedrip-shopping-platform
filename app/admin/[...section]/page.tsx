@@ -22,8 +22,8 @@ const rolesForSection = (key: string) => key === "products" || key === "inventor
 
 export default async function AdminSection({ params }: { params: Promise<{ section: string[] }> }) {
   const { section } = await params;
-  const title = section.join(" / ").replaceAll("-", " ");
   const key = section[0];
+  const title = key === "orders" && section[1] ? "orders / order details" : section.join(" / ").replaceAll("-", " ");
   const auth = await getServerAdmin([...rolesForSection(key)]);
   if (!auth) redirect(`/admin/login?returnTo=${encodeURIComponent(`/admin/${section.join("/")}`)}`);
   const content = key === "settings" ? <AdminSettings /> : key === "reviews" ? <AdminReviews /> : key === "inventory" ? <AdminInventory /> : key === "payments" ? <AdminPayments /> : key === "notifications" ? <AdminNotifications /> : key === "products" ? <AdminProductManager id={section[1] === "new" ? undefined : section[1]} create={section[1] === "new"} /> : key === "orders" ? <AdminOrders orderId={section[1]} /> : key === "designs" && section[1] ? <AdminDesignDetail id={section[1]} /> : key === "designs" ? <AdminDesigns /> : key === "discounts" && section[1] ? <AdminDiscountManager id={section[1] === "new" ? undefined : section[1]} create={section[1] === "new"} /> : key === "discounts" ? <AdminOperations section={key} /> : key === "shippers" ? <AdminShippers /> : key === "customers" && section[1] ? <AdminCustomerDetail id={section[1]} /> : liveSections.has(key) || key === "audit-logs" ? <AdminOperations section={key === "audit-logs" ? "audit" : key} /> : <section className="admin-panel admin-empty-state"><h2>{title} is ready for live data.</h2><p>This operational view is intentionally empty until persisted records are configured.</p><Link href="/admin">Back to admin</Link></section>;

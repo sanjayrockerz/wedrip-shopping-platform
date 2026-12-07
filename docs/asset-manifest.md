@@ -4,8 +4,8 @@ Only confirmed files in `public/images/` are used by the storefront. Missing vie
 
 | Product | Campaign | Front | Back | Side | Fabric detail | Print detail | Model full-body | Required minimums |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Form Heavy Tee | ✓ `wedrip-tee.png` | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | 2000–2400px product views; 1600–2000px detail; 2400–3200px campaign |
-| After Hours / Box Hoodie | ✓ `wedrip-hoodie.png` | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | 2000–2400px product views; 1600–2000px detail; 2400–3200px campaign |
+| Form Heavy Tee | ✓ `wedrip-tee.webp` | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | 1254px compressed WebP product/detail asset |
+| After Hours / Box Hoodie | ✓ `wedrip-hoodie.webp` | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | 1254px compressed WebP product/detail asset |
 | Everyday Heavy Tee | ✓ shared tee campaign asset | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | Dedicated photography required before launch |
 | No Fixed Address / Hoodie | ✓ shared hoodie campaign asset | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | Dedicated photography required before launch |
 

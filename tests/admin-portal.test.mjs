@@ -38,3 +38,11 @@ test("first-admin provisioning is explicit, target-bound and refuses existing ad
   assert.match(script, /provision_first_admin/);
   assert.doesNotMatch(script, /password.*createUser/i);
 });
+
+test("admin order routes avoid raw UUID headings and per-customer auth waterfalls", async () => {
+  const page = await readFile("app/admin/[...section]/page.tsx", "utf8");
+  const route = await readFile("app/api/admin/orders/route.ts", "utf8");
+  assert.match(page, /orders \/ order details/);
+  assert.match(route, /listUsers/);
+  assert.doesNotMatch(route, /Promise\.all\(customerIds\.map/);
+});

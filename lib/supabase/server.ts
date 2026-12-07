@@ -7,7 +7,10 @@ export function getSupabaseServerClient(): SupabaseClient | null {
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !anonKey) return null;
-  return createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  return createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(8000) }) },
+  });
 }
 
 export async function getSupabaseSessionClient() {

@@ -35,4 +35,15 @@ test("gallery navigation preloads adjacent images and resets for a new product c
   assert.match(source, /images\.join\("\\|"\)/);
   assert.match(source, /onPointerCancel/);
   assert.match(source, /aria-selected=\{active === index\}/);
+  assert.match(source, /setActive\(\(current\) =>/);
+  assert.match(source, /onClick=\{\(\) => step\(1\)\}/);
+  assert.match(source, /loading="eager"/);
+});
+
+test("public product data is bounded and request-deduplicated", async () => {
+  const server = await readFile(new URL("../lib/supabase/server.ts", import.meta.url), "utf8");
+  const products = await readFile(new URL("../lib/products.ts", import.meta.url), "utf8");
+  assert.match(server, /AbortSignal\.timeout\(8000\)/);
+  assert.match(products, /cache\(/);
+  assert.match(products, /getProductBySlugCached/);
 });

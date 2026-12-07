@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { cache } from "react";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 export type ProductRow = {
@@ -43,11 +44,11 @@ export type ProductColorVariant = { id: string; color: string; imageUrl: string;
 
 export function getProductGallery(product: Product): string[] {
   const images = [product.primaryImageUrl];
-  if (product.productType === "T-Shirts" && product.primaryImageUrl.endsWith("/wedrip-tee.png")) {
-    images.push("/images/wedrip-tee-side.png", "/images/wedrip-tee-back.png");
+  if (product.productType === "T-Shirts" && product.primaryImageUrl.endsWith("/wedrip-tee.webp")) {
+    images.push("/images/wedrip-tee-side.webp", "/images/wedrip-tee-back.webp");
   }
-  if (product.productType === "Hoodies" && product.primaryImageUrl.endsWith("/wedrip-hoodie.png")) {
-    images.push("/images/wedrip-hoodie-side.png", "/images/wedrip-hoodie-back.png");
+  if (product.productType === "Hoodies" && product.primaryImageUrl.endsWith("/wedrip-hoodie.webp")) {
+    images.push("/images/wedrip-hoodie-side.webp", "/images/wedrip-hoodie-back.webp");
   }
   return [...new Set(images)];
 }
@@ -56,10 +57,10 @@ export function getProductGallery(product: Product): string[] {
 // These are the original WeDrip objects shipped with the project and are replaced by live rows
 // whenever Supabase is reachable.
 export const starterProducts: Product[] = [
-  { id: "starter-tee-01", slug: "studio-02-heavy-tee", name: "Everyday Heavy Tee", productType: "T-Shirts", shortDescription: "The everyday uniform, cut with room to move.", description: "The everyday uniform, cut with room to move. A dense cotton study from Chennai.", pricePaise: 249000, primaryImageUrl: "/images/wedrip-tee.png", imageAlt: "WeDrip model wearing a heavyweight tee in an editorial Chennai street scene", visualTone: "cream", material: "100% combed cotton", gsm: 240, isFeatured: true, displayOrder: 1 },
-  { id: "starter-hoodie-01", slug: "after-hours-box-hoodie", name: "After Hours / Box Hoodie", productType: "Hoodies", shortDescription: "Built for the part of the day that has no name.", description: "Built for the part of the day that has no name. A heavy layer with a structured hand-feel.", pricePaise: 429000, primaryImageUrl: "/images/wedrip-hoodie.png", imageAlt: "WeDrip model wearing a black hoodie against a blue urban backdrop", visualTone: "blue", material: "100% cotton fleece", gsm: 420, isFeatured: true, displayOrder: 2 },
-  { id: "starter-tee-02", slug: "scene-01-heavy-tee", name: "Form Heavy Tee", productType: "T-Shirts", shortDescription: "A second study in shape and proportion.", description: "A second study in shape and proportion, cut from dense combed cotton.", pricePaise: 249000, primaryImageUrl: "/images/wedrip-tee.png", imageAlt: "WeDrip model wearing a heavyweight tee in an editorial Chennai street scene", visualTone: "orange", material: "100% combed cotton", gsm: 240, isFeatured: false, displayOrder: 3 },
-  { id: "starter-hoodie-02", slug: "no-fixed-address-hoodie", name: "No Fixed Address / Hoodie", productType: "Hoodies", shortDescription: "A familiar layer, made less familiar.", description: "A familiar layer, made less familiar. Designed to feel lived-in from the first wear.", pricePaise: 429000, primaryImageUrl: "/images/wedrip-hoodie.png", imageAlt: "WeDrip model wearing a black hoodie against a blue urban backdrop", visualTone: "ink", material: "100% cotton fleece", gsm: 420, isFeatured: false, displayOrder: 4 },
+  { id: "starter-tee-01", slug: "studio-02-heavy-tee", name: "Everyday Heavy Tee", productType: "T-Shirts", shortDescription: "The everyday uniform, cut with room to move.", description: "The everyday uniform, cut with room to move. A dense cotton study from Chennai.", pricePaise: 249000, primaryImageUrl: "/images/wedrip-tee.webp", imageAlt: "WeDrip model wearing a heavyweight tee in an editorial Chennai street scene", visualTone: "cream", material: "100% combed cotton", gsm: 240, isFeatured: true, displayOrder: 1 },
+  { id: "starter-hoodie-01", slug: "after-hours-box-hoodie", name: "After Hours / Box Hoodie", productType: "Hoodies", shortDescription: "Built for the part of the day that has no name.", description: "Built for the part of the day that has no name. A heavy layer with a structured hand-feel.", pricePaise: 429000, primaryImageUrl: "/images/wedrip-hoodie.webp", imageAlt: "WeDrip model wearing a black hoodie against a blue urban backdrop", visualTone: "blue", material: "100% cotton fleece", gsm: 420, isFeatured: true, displayOrder: 2 },
+  { id: "starter-tee-02", slug: "scene-01-heavy-tee", name: "Form Heavy Tee", productType: "T-Shirts", shortDescription: "A second study in shape and proportion.", description: "A second study in shape and proportion, cut from dense combed cotton.", pricePaise: 249000, primaryImageUrl: "/images/wedrip-tee.webp", imageAlt: "WeDrip model wearing a heavyweight tee in an editorial Chennai street scene", visualTone: "orange", material: "100% combed cotton", gsm: 240, isFeatured: false, displayOrder: 3 },
+  { id: "starter-hoodie-02", slug: "no-fixed-address-hoodie", name: "No Fixed Address / Hoodie", productType: "Hoodies", shortDescription: "A familiar layer, made less familiar.", description: "A familiar layer, made less familiar. Designed to feel lived-in from the first wear.", pricePaise: 429000, primaryImageUrl: "/images/wedrip-hoodie.webp", imageAlt: "WeDrip model wearing a black hoodie against a blue urban backdrop", visualTone: "ink", material: "100% cotton fleece", gsm: 420, isFeatured: false, displayOrder: 4 },
   { id: "starter-mug-01", slug: "we-drip-mug", name: "We Drip Mug", productType: "Objects", shortDescription: "A daily object for the studio desk.", description: "A ceramic studio object for coffee, ideas and everything between scenes.", pricePaise: 89000, primaryImageUrl: "/images/wedrip-mug-reference.png", imageAlt: "WeDrip ceramic mug from the editorial objects set", visualTone: "mug", material: "Ceramic", gsm: null, isFeatured: true, displayOrder: 5 },
   { id: "starter-bottle-01", slug: "we-drip-bottle", name: "We Drip Bottle", productType: "Objects", shortDescription: "Carry the scene with you.", description: "A durable blue bottle for long days, late nights and everywhere in between.", pricePaise: 129000, primaryImageUrl: "/images/wedrip-bottle-reference.png", imageAlt: "WeDrip blue bottle from the editorial objects set", visualTone: "bottle", material: "Stainless steel", gsm: null, isFeatured: true, displayOrder: 6 },
 ];
@@ -86,44 +87,54 @@ export function getCategories(products: Product[]): CatalogCategory[] {
 
 type ProductQueryResult = { products: Product[]; error: string | null };
 
-export async function getFeaturedProducts(client: SupabaseClient | null = getSupabaseServerClient()): Promise<ProductQueryResult> {
+async function queryFeaturedProducts(client: SupabaseClient | null): Promise<ProductQueryResult> {
   if (!client) return { products: [], error: "Product database is not configured" };
   try {
     const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).eq("is_active", true).eq("is_featured", true).order("display_order", { ascending: true }).limit(12);
     if (error) throw error;
     return { products: (data ?? []).map((row) => mapProductRow(row as ProductRow)), error: null };
-  } catch {
-    // The storefront intentionally falls back to starterProducts when Supabase is unavailable.
-    return { products: [], error: "Product database is temporarily unavailable" };
-  }
+  } catch { return { products: [], error: "Product database is temporarily unavailable" }; }
 }
 
-export async function getCatalogProducts(client: SupabaseClient | null = getSupabaseServerClient()): Promise<ProductQueryResult> {
+async function queryCatalogProducts(client: SupabaseClient | null): Promise<ProductQueryResult> {
   if (!client) return { products: [], error: "Product database is not configured" };
   try {
     const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).eq("is_active", true).order("display_order", { ascending: true }).limit(100);
     if (error) throw error;
     return { products: (data ?? []).map((row) => mapProductRow(row as ProductRow)), error: null };
-  } catch {
-    // The storefront intentionally falls back to starterProducts when Supabase is unavailable.
-    return { products: [], error: "Product database is temporarily unavailable" };
-  }
+  } catch { return { products: [], error: "Product database is temporarily unavailable" }; }
 }
 
-export async function getProductBySlug(slug: string, client: SupabaseClient | null = getSupabaseServerClient()): Promise<Product | null> {
+async function queryProductBySlug(slug: string, client: SupabaseClient | null): Promise<Product | null> {
   if (!slug || slug.length > 160) return null;
   if (!client) return starterProducts.find((product) => product.slug === slug) ?? null;
   try {
     const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).eq("slug", slug).eq("is_active", true).maybeSingle();
     if (error || !data) return starterProducts.find((product) => product.slug === slug) ?? null;
     return mapProductRow(data as ProductRow);
-  } catch {
-    return starterProducts.find((product) => product.slug === slug) ?? null;
-  }
+  } catch { return starterProducts.find((product) => product.slug === slug) ?? null; }
+}
+
+const getFeaturedProductsCached = cache(async () => queryFeaturedProducts(getSupabaseServerClient()));
+const getCatalogProductsCached = cache(async () => queryCatalogProducts(getSupabaseServerClient()));
+const getProductBySlugCached = cache(async (slug: string) => queryProductBySlug(slug, getSupabaseServerClient()));
+
+export async function getFeaturedProducts(client?: SupabaseClient | null): Promise<ProductQueryResult> {
+  return client === undefined ? getFeaturedProductsCached() : queryFeaturedProducts(client);
+}
+
+export async function getCatalogProducts(client?: SupabaseClient | null): Promise<ProductQueryResult> {
+  return client === undefined ? getCatalogProductsCached() : queryCatalogProducts(client);
+}
+
+export async function getProductBySlug(slug: string, client?: SupabaseClient | null): Promise<Product | null> {
+  return client === undefined ? getProductBySlugCached(slug) : queryProductBySlug(slug, client);
 }
 
 export async function getProductVariants(productId: string, client: SupabaseClient | null = getSupabaseServerClient()): Promise<ProductVariant[]> {
   if (!client) return [];
-  const { data } = await client.from("product_variants").select("id,product_id,size,color,sku,price_paise,stock_quantity,active").eq("product_id", productId).eq("active", true).order("size");
-  return (data ?? []) as ProductVariant[];
+  try {
+    const { data } = await client.from("product_variants").select("id,product_id,size,color,sku,price_paise,stock_quantity,active").eq("product_id", productId).eq("active", true).order("size");
+    return (data ?? []) as ProductVariant[];
+  } catch { return []; }
 }

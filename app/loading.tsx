@@ -1,1 +1,1 @@
-export default function Loading() { return <main className="status-page"><p className="eyebrow">WEDRIP / LOADING</p><h1>ENTERING<br /><i>the scene.</i></h1></main>; }
+export default function Loading() { return <main className="status-page route-loading" aria-busy="true"><p className="eyebrow">WEDRIP / LOADING</p><h1>ENTERING<br /><i>the scene.</i></h1><div className="route-loading-bar" aria-hidden="true" /><p role="status">Loading the next scene…</p></main>; }

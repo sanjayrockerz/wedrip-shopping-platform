@@ -413,6 +413,36 @@ body { background: var(--paper); color: var(--ink); }
   .home-page .home-catalog .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* Stable route and product-detail surfaces. */
+.route-loading { display: grid; align-content: center; gap: 1rem; }
+.route-loading h1 { margin-bottom: 1rem; }
+.route-loading-bar { width: min(100%, 320px); height: 3px; overflow: hidden; background: rgb(10 10 10 / 16%); }
+.route-loading-bar::after { content: ""; display: block; width: 38%; height: 100%; background: var(--blue); animation: route-loading-progress 1.3s ease-in-out infinite; }
+@keyframes route-loading-progress { from { transform: translateX(-110%); } to { transform: translateX(290%); } }
+.detail-media { height: min(76vh, 760px); min-height: 600px; align-self: start; }
+.product-gallery { min-height: 100%; }
+.gallery-stage { height: 100%; min-height: 1px; }
+.product-reviews { margin-top: 2rem; padding-block: 1.5rem; border-block: 1px solid var(--line); }
+.product-reviews-head { align-items: start; }
+.rating-summary { justify-items: start; gap: .4rem; color: var(--blue-deep); }
+.rating-summary strong { font: 700 1.55rem/1 Arial, sans-serif; letter-spacing: -.03em; }
+.rating-summary > span { color: var(--muted); }
+.review-layout { display: block; margin-top: 1.5rem; }
+.review-list { display: grid; gap: 0; }
+.review-card { padding: 1.15rem 0; border-bottom: 1px solid var(--line); }
+.review-card > div { align-items: start; }
+.review-card > div > small { max-width: 18ch; text-align: right; }
+.review-card > div > small strong { color: var(--ink); font-weight: 600; }
+.review-card p { max-width: 60ch; margin: .8rem 0; }
+.review-form { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); background: transparent; }
+.review-form label { gap: .6rem; }
+.review-form .rating-stars.is-interactive { gap: .35rem; margin-top: .15rem; }
+.review-form .rating-stars.is-interactive button { min-width: 40px; min-height: 40px; border: 1px solid var(--line); color: var(--blue); }
+.review-form .rating-stars.is-interactive button:hover, .review-form .rating-stars.is-interactive button:focus-visible { border-color: var(--blue); background: var(--blue-soft); color: var(--blue-deep); }
+.review-form textarea { width: 100%; min-height: 130px; border-color: var(--line); background: transparent; }
+.review-form > button { min-height: 46px; border-radius: 999px; background: var(--blue-strong); }
+@media (max-width: 700px) { .detail-media { height: min(74svh, 680px); min-height: 420px; }.review-card > div { align-items: start; flex-direction: column; gap: .6rem; }.review-card > div > small { max-width: none; text-align: left; }.review-form .rating-stars.is-interactive button { min-width: 42px; min-height: 42px; } }
+
 /* Keep the reference's light palette even when a previous visit saved dark mode. */
 :root[data-theme="dark"] { --paper: #f5f1eb; --ink: #111; --line: #d9d2c9; --muted: #65615c; }
 @media (min-width: 901px) {
