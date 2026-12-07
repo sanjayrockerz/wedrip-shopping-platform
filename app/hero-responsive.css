@@ -22,7 +22,6 @@
 .home-page .home-catalog .catalog-heading > div { display: flex; flex: 1 1 auto; min-width: 0; align-items: center; gap: clamp(.75rem, 1.5vw, 1.5rem); }
 .home-page .home-catalog .catalog-heading h2, .home-page .home-catalog .category-nav { display: none; }
 .home-page .home-catalog .catalog-heading .eyebrow { flex: 0 0 auto; margin: 0; color: var(--ink); font-size: clamp(.78rem, 1vw, .95rem); font-weight: 700; letter-spacing: .28em; }
-.home-page .home-catalog .catalog-heading > div::after { content: ""; flex: 1 1 auto; min-width: 2rem; height: 2px; background: var(--blue); }
 .home-page .home-catalog .catalog-heading > a { flex: 0 0 auto; align-self: center; color: var(--blue); font-size: clamp(.76rem, .9vw, .9rem); white-space: nowrap; }
 .home-page .home-catalog .product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(1.25rem, 1.7vw, 1.5rem); min-width: 0; }
 .home-page .home-catalog .catalog-card, .home-page .home-catalog .catalog-media-wrap, .home-page .home-catalog .catalog-info { min-width: 0; }
@@ -50,7 +49,6 @@
   .home-page .home-catalog .catalog-heading { gap: .75rem; }
   .home-page .home-catalog .catalog-heading > div { gap: .65rem; }
   .home-page .home-catalog .catalog-heading .eyebrow { letter-spacing: .18em; }
-  .home-page .home-catalog .catalog-heading > div::after { min-width: 1rem; }
   .home-page .home-catalog .product-grid { gap: 1.5rem .8rem; }
   .home-page .home-catalog .catalog-media { aspect-ratio: 1.08 / 1; border-radius: 9px; }
   .home-page .home-catalog .catalog-meta h3 { font-size: .84rem; }

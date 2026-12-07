@@ -28,7 +28,6 @@ footer small { display: block; margin-top: 1.5rem; font-size: clamp(.7rem, .78vw
 .home-catalog .catalog-heading { align-items: center; margin-bottom: 1.9rem; }
 .home-catalog .catalog-heading > div { display: flex; align-items: center; gap: 1.8rem; }
 .home-catalog .catalog-heading .eyebrow { margin: 0; }
-.home-catalog .catalog-heading > div::after { content: ""; width: 4rem; height: 2px; background: var(--blue); }
 .home-catalog .catalog-heading h2,
 .home-catalog .category-nav { display: none; }
 .home-catalog .catalog-heading > a { align-self: center; }
@@ -40,7 +39,6 @@ footer small { display: block; margin-top: 1.5rem; font-size: clamp(.7rem, .78vw
 @media (max-width: 700px) {
   .home-page .site-header { grid-template-columns: 1fr auto; }
   .home-catalog .catalog-heading > div { gap: 1rem; }
-  .home-catalog .catalog-heading > div::after { width: 2.5rem; }
 }
 
 /* Homepage spacing is owned by hero-responsive.css. Keep sections in normal flow. */

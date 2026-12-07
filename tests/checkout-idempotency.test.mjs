@@ -35,3 +35,16 @@ test("checkout API maps duplicate/idempotency conflicts to safe application erro
   assert.match(source, /already exists|already being processed|idempotency/i);
   assert.doesNotMatch(source, /duplicate key value violates unique constraint/);
 });
+
+test("admin payment approval sends the required independent bank attestation", async () => {
+  const source = await readFile(new URL("../components/admin-payments.tsx", import.meta.url), "utf8");
+  assert.match(source, /manual_bank_receipt_attestation:\s*true/);
+  assert.match(source, /independently checked the merchant bank receipt/i);
+});
+
+test("checkout recovery persists idempotency keys across refreshes", async () => {
+  const source = await readFile(new URL("../components/checkout-form.tsx", import.meta.url), "utf8");
+  assert.match(source, /sessionStorage/);
+  assert.match(source, /wedrip:checkout-idempotency/);
+  assert.match(source, /wedrip:payment-idempotency/);
+});

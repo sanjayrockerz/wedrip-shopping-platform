@@ -24,11 +24,25 @@ export function CheckoutForm() {
   const checkoutIdempotencyKey = useRef<string | null>(null);
   const checkoutFingerprint = useRef("");
   const paymentIdempotencyKey = useRef<string | null>(null);
+  const paymentFingerprint = useRef("");
   const client = supabaseBrowserClient;
   const searchParams = useSearchParams();
   const token = async () => (await client?.auth.getSession())?.data.session?.access_token;
   const headers = async () => ({ authorization: "Bearer " + await token(), "content-type": "application/json" });
-  const stableKey = (ref: { current: string | null }) => { if (!ref.current) ref.current = crypto.randomUUID(); return ref.current; };
+  const persistedKey = (storageKey: string, fingerprint: string, ref: { current: string | null }) => {
+    if (ref.current) return ref.current;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? "null") as { fingerprint?: string; key?: string } | null;
+      if (saved?.fingerprint === fingerprint && saved.key) { ref.current = saved.key; return saved.key; }
+      const key = crypto.randomUUID();
+      sessionStorage.setItem(storageKey, JSON.stringify({ fingerprint, key }));
+      ref.current = key;
+      return key;
+    } catch {
+      ref.current = crypto.randomUUID();
+      return ref.current;
+    }
+  };
 
   useEffect(() => {
     (async () => {
@@ -75,7 +89,8 @@ export function CheckoutForm() {
     if (checkoutFingerprint.current !== fingerprint) { checkoutFingerprint.current = fingerprint; checkoutIdempotencyKey.current = null; }
     setCreatingCheckout(true); setMessage("Creating your checkout…");
     try {
-      const response = await fetch("/api/checkouts", { method: "POST", headers: await headers(), body: JSON.stringify({ address_id: addressId, discount_code: code.trim() || null, idempotency_key: stableKey(checkoutIdempotencyKey) }) });
+      const idempotencyKey = persistedKey(`wedrip:checkout-idempotency:${fingerprint}`, fingerprint, checkoutIdempotencyKey);
+      const response = await fetch("/api/checkouts", { method: "POST", headers: await headers(), body: JSON.stringify({ address_id: addressId, discount_code: code.trim() || null, idempotency_key: idempotencyKey }) });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error ?? "Checkout could not be created.");
       setCheckout(body.checkout);
@@ -90,7 +105,14 @@ export function CheckoutForm() {
     if (submittingEvidence) return;
     if (!file || !checkout) return setMessage("Choose a payment screenshot.");
     setSubmittingEvidence(true); setMessage("Submitting payment details…");
-    try { const data = new FormData(event.currentTarget as HTMLFormElement); data.set("screenshot", file); data.set("idempotency_key", stableKey(paymentIdempotencyKey)); const response = await fetch("/api/checkouts/" + checkout.id + "/payment-submissions", { method: "POST", headers: { authorization: "Bearer " + await token(), "x-idempotency-key": data.get("idempotency_key") as string }, body: data }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(body.error ?? "Evidence could not be submitted."); setCheckout({ ...checkout, status: "PAYMENT_SUBMITTED" }); setMessage(body.reused ? "Existing payment claim restored. It is pending verification." : "Payment claim submitted for manual review. It is not confirmed."); } catch (error) { setMessage(error instanceof Error ? error.message : "Payment evidence could not be submitted. Retry the same submission."); } finally { setSubmittingEvidence(false); }
+    try {
+      const data = new FormData(event.currentTarget as HTMLFormElement); data.set("screenshot", file);
+      const evidenceFingerprint = `${checkout.id}|${String(data.get("payer_name") ?? "").trim()}|${String(data.get("payer_vpa") ?? "").trim()}|${String(data.get("utr") ?? "").trim()}|${String(data.get("reported_amount_inr") ?? "").trim()}|${String(data.get("note") ?? "").trim()}|${file.type}|${file.size}`;
+      if (paymentFingerprint.current !== evidenceFingerprint) { paymentFingerprint.current = evidenceFingerprint; paymentIdempotencyKey.current = null; }
+      const idempotencyKey = persistedKey(`wedrip:payment-idempotency:${checkout.id}`, evidenceFingerprint, paymentIdempotencyKey);
+      data.set("idempotency_key", idempotencyKey);
+      const response = await fetch("/api/checkouts/" + checkout.id + "/payment-submissions", { method: "POST", headers: { authorization: "Bearer " + await token(), "x-idempotency-key": idempotencyKey }, body: data }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(body.error ?? "Evidence could not be submitted."); setCheckout({ ...checkout, status: "PAYMENT_SUBMITTED" }); setMessage(body.reused ? "Existing payment claim restored. It is pending verification." : "Payment claim submitted for manual review. It is not confirmed.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Payment evidence could not be submitted. Retry the same submission."); } finally { setSubmittingEvidence(false); }
   };
 
   if (checkout?.status === "PAYMENT_SUBMITTED") return <div className="checkout-flow"><p className="eyebrow">PAYMENT VERIFICATION PENDING</p><h2>{checkout.checkout_reference}</h2><p>Thank you for shopping with WeDrip. We have received your payment details and are verifying your transaction. Your order will be confirmed once your payment has been verified.</p><div className="checkout-flow-actions"><a href={`/api/checkouts/${checkout.id}/receipt`}>DOWNLOAD PROVISIONAL RECEIPT</a><Link href="/account/orders">VIEW PAYMENT STATUS</Link></div></div>;
