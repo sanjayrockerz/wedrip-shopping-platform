@@ -43,12 +43,13 @@ export type ProductVariant = { id: string; product_id: string; size: string; col
 export type ProductColorVariant = { id: string; color: string; imageUrl: string; available: boolean };
 
 export function getProductGallery(product: Product): string[] {
+  const extension = product.primaryImageUrl.endsWith(".webp") ? "webp" : "png";
   const images = [product.primaryImageUrl];
-  if (product.productType === "T-Shirts" && product.primaryImageUrl.endsWith("/wedrip-tee.webp")) {
-    images.push("/images/wedrip-tee-side.webp", "/images/wedrip-tee-back.webp");
+  if (product.productType === "T-Shirts" && /wedrip-tee\.(png|webp)$/.test(product.primaryImageUrl)) {
+    images.push(`/images/wedrip-tee-side.${extension}`, `/images/wedrip-tee-back.${extension}`);
   }
-  if (product.productType === "Hoodies" && product.primaryImageUrl.endsWith("/wedrip-hoodie.webp")) {
-    images.push("/images/wedrip-hoodie-side.webp", "/images/wedrip-hoodie-back.webp");
+  if (product.productType === "Hoodies" && /wedrip-hoodie\.(png|webp)$/.test(product.primaryImageUrl)) {
+    images.push(`/images/wedrip-hoodie-side.${extension}`, `/images/wedrip-hoodie-back.${extension}`);
   }
   return [...new Set(images)];
 }
