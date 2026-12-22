@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const vite = await createServer({ appType: "custom", configFile: false, root, resolve: { alias: { "@": root } }, server: { middlewareMode: true } });
 const { formatPrice, getFeaturedProducts, mapProductRow } = await vite.ssrLoadModule("/lib/products.ts");
+const { getHomepageFeaturedProducts } = await vite.ssrLoadModule("/lib/homepage-featured.ts");
 const { getProductHref } = await vite.ssrLoadModule("/components/product-card.tsx");
 
 after(async () => vite.close());
@@ -59,4 +60,14 @@ test("returns a safe error result when Supabase fails", async () => {
 
 test("product cards link to the database slug", () => {
   assert.equal(getProductHref(mapProductRow(row())), "/products/scene-01-heavy-tee");
+});
+
+test("homepage edit shows Nimbu Atlas, Vitruvian Natiyam, Movie Poster and Mehandi in order", () => {
+  const products = ["govt", "peace", "mehandi", "movie-poster", "nimbu-atlas", "vitruvian-natiyam"].map((slug) => mapProductRow(row({ slug, id: slug })));
+  assert.deepEqual(getHomepageFeaturedProducts(products).map((product) => product.slug), [
+    "nimbu-atlas",
+    "vitruvian-natiyam",
+    "movie-poster",
+    "mehandi",
+  ]);
 });
