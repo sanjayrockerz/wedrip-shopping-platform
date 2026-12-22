@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Product, ProductVariant } from "@/lib/products";
 import { formatPrice } from "@/lib/format";
 import { supabaseBrowserClient } from "@/lib/supabase/client";
+import { useProductMediaSelection } from "@/components/product-media-selection";
 
 export type BagItem = { id?: string; product_id: string; variant_id: string; slug: string; name: string; image: string; size: string; quantity: number; pricePaise?: number };
 const KEY = "wedrip-bag";
@@ -18,9 +19,39 @@ export function AddToBag({ product, variants }: { product: Product; variants: Pr
   const fallbackVariants: ProductVariant[] = ["S", "M", "L", "XL"].map((size) => ({ id: `local-${product.id}-${size}`, product_id: product.id, size, color: null, sku: null, price_paise: product.pricePaise, stock_quantity: null, active: true }));
   const selectableVariants = variants.length ? variants : fallbackVariants;
   const [variantId, setVariantId] = useState(selectableVariants[0]?.id ?? ""); const [quantity, setQuantity] = useState(1); const [message, setMessage] = useState(""); const [busy, setBusy] = useState(false);
-  const variant = selectableVariants.find((item) => item.id === variantId); const available = Boolean(variant && (variant.stock_quantity === null || variant.stock_quantity > 0)); const max = variant?.stock_quantity === null ? 20 : Math.min(20, variant?.stock_quantity ?? 1);
+  const mediaSelection = useProductMediaSelection();
+  const variant = selectableVariants.find((item) => item.id === variantId);
+  const variantColors = [...new Set(selectableVariants.map((item) => item.color).filter((color): color is string => Boolean(color)))];
+  const productCardColors = [...new Set(product.colorVariants?.filter((entry) => entry.available && entry.color).map((entry) => entry.color) ?? [])];
+  const mediaColors = mediaSelection?.mediaProduct?.colors.map((entry) => entry.color) ?? [];
+  const displayColors = mediaSelection?.mediaProduct
+    ? (mediaSelection.availableColors.length ? mediaSelection.availableColors : mediaColors)
+    : (variantColors.length ? variantColors : productCardColors);
+  const [fallbackColor, setFallbackColor] = useState<string | null>(displayColors[0] ?? null);
+  const normalizedColor = (color: string | null | undefined) => color?.trim().toLocaleLowerCase("en") ?? "";
+  const activeColor = mediaSelection?.mediaProduct ? mediaSelection.selectedColor : (variant?.color ?? fallbackColor);
+  const colorVariants = variant?.color ? selectableVariants.filter((item) => normalizedColor(item.color) === normalizedColor(variant.color)) : selectableVariants;
+  const sizes = [...new Set(colorVariants.map((item) => item.size))];
+  const available = Boolean(variant && (variant.stock_quantity === null || variant.stock_quantity > 0)); const max = variant?.stock_quantity === null ? 20 : Math.min(20, variant?.stock_quantity ?? 1);
+  useEffect(() => {
+    const selectedColor = mediaSelection?.selectedColor;
+    if (!selectedColor || !mediaSelection.availableColors.some((color) => normalizedColor(color) === normalizedColor(selectedColor))) return;
+    const matching = selectableVariants.find((item) => normalizedColor(item.color) === normalizedColor(selectedColor) && item.size === variant?.size)
+      ?? selectableVariants.find((item) => normalizedColor(item.color) === normalizedColor(selectedColor));
+    if (matching && matching.id !== variantId) setVariantId(matching.id);
+  }, [mediaSelection?.selectedColor, mediaSelection?.availableColors, selectableVariants, variant?.size, variantId]);
+  const selectColor = (color: string) => {
+    const next = selectableVariants.find((item) => normalizedColor(item.color) === normalizedColor(color) && (item.size === variant?.size) && (item.stock_quantity === null || item.stock_quantity > 0))
+      ?? selectableVariants.find((item) => normalizedColor(item.color) === normalizedColor(color) && (item.stock_quantity === null || item.stock_quantity > 0))
+      ?? selectableVariants.find((item) => normalizedColor(item.color) === normalizedColor(color));
+    if (next) setVariantId(next.id);
+    setFallbackColor(color);
+    mediaSelection?.setSelectedColor(color);
+    setMessage("");
+  };
+  const swatchValue = (color: string) => ({ black: "#171717", white: "#fffdf8", "royale blue": "#2446d8", "bottle green": "#174f3b", "sand beige": "#c8ad83", "espresso brown": "#4b332a", maroon: "#7e2438" }[normalizedColor(color)] ?? color);
   const add = async () => { if (!variant || !available || busy) return; setBusy(true); setMessage("ADDED TO BAG"); const session = (await supabase?.auth.getSession())?.data.session; if (session && variant.id.startsWith("local-")) { setMessage("This product is not configured for account checkout yet. Please try again after inventory is set up."); setBusy(false); return; } const response = variant.id.startsWith("local-") ? null : await authFetch("/api/cart/items", { method: "POST", body: JSON.stringify({ product_id: product.id, variant_id: variant.id, quantity }) }); if (response) { const body = await response.json().catch(() => ({})); if (!response.ok) setMessage(body.error ?? "Could not add this item."); else window.dispatchEvent(new Event("wedrip-bag-change")); setBusy(false); return; } const bag = readBag(); const found = bag.find((item) => item.variant_id === variant.id); const nextQuantity = Math.min(20, (found?.quantity ?? 0) + quantity); writeBag(found ? bag.map((item) => item.variant_id === variant.id ? { ...item, quantity: nextQuantity } : item) : [...bag, { product_id: product.id, variant_id: variant.id, slug: product.slug, name: product.name, image: product.primaryImageUrl, size: variant.size, quantity, pricePaise: variant.price_paise ?? product.pricePaise }]); setBusy(false); };
-  return <div className="purchase-panel"><div className="size-heading"><span>SIZE</span><span>{variants.length ? "SELECT A SIZE" : "SIZES AVAILABLE"}</span></div><div className="size-grid">{selectableVariants.map((item) => { const inStock = item.stock_quantity === null || item.stock_quantity > 0; return <button type="button" key={item.id} disabled={!inStock} className={variant?.id === item.id ? "selected" : ""} onClick={() => setVariantId(item.id)}>{item.size}</button>; })}</div><label>QUANTITY<div className="quantity-stepper"><button type="button" aria-label="Decrease quantity" onClick={() => setQuantity(Math.max(1, quantity - 1))}>-</button><span aria-live="polite">{quantity}</span><button type="button" aria-label="Increase quantity" disabled={quantity >= max} onClick={() => setQuantity(Math.min(max, quantity + 1))}>+</button></div></label><button className="add-button" type="button" onClick={add} disabled={!available || busy}>{available ? busy ? "ADDING..." : "ADD TO BAG" : "UNAVAILABLE"}</button>{message && <p role="status" aria-live="polite">{message}</p>}<Link className="bag-link" href="/bag">VIEW BAG <span>→</span></Link></div>;
+  return <div className="purchase-panel">{displayColors.length > 0 && <div className="detail-color-select"><div className="detail-option-heading"><span>COLOUR</span><span className="detail-color-name">{activeColor ?? "Shown"}</span></div><div className="detail-color-swatches">{displayColors.map((color) => { const selected = normalizedColor(color) === normalizedColor(activeColor); return <button type="button" key={color} style={{ backgroundColor: swatchValue(color) }} className={selected ? "is-selected" : ""} aria-label={`Select ${color}`} aria-pressed={selected} onClick={() => selectColor(color)} />; })}</div></div>}<div><div className="size-heading"><span>SIZE</span><details className="size-guide"><summary>SIZE GUIDE</summary><p>Choose your usual size for a relaxed fit. For a closer fit, size down.</p></details></div><div className="size-grid">{sizes.map((size) => { const item = colorVariants.find((option) => option.size === size); const inStock = item && (item.stock_quantity === null || item.stock_quantity > 0); return <button type="button" key={`${variant?.color ?? "default"}-${size}`} disabled={!inStock} className={variant?.size === size ? "selected" : ""} onClick={() => item && setVariantId(item.id)}>{size}</button>; })}</div></div><div className="detail-quantity-field"><span className="detail-option-heading">QUANTITY</span><div className="quantity-stepper"><button type="button" aria-label="Decrease quantity" onClick={() => setQuantity(Math.max(1, quantity - 1))}>-</button><span aria-live="polite">{quantity}</span><button type="button" aria-label="Increase quantity" disabled={quantity >= max} onClick={() => setQuantity(Math.min(max, quantity + 1))}>+</button></div></div><button className="add-button" type="button" onClick={add} disabled={!available || busy}>{available ? busy ? "ADDING..." : "ADD TO BAG" : "UNAVAILABLE"}</button>{message && <p role="status" aria-live="polite">{message}</p>}{message.startsWith("ADDED") && <Link className="bag-link" href="/bag">VIEW BAG <span>→</span></Link>}</div>;
 }
 
 type DiscountQuote = { code: string; subtotal_paise: number; discount_paise: number; total_paise: number };

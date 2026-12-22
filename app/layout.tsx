@@ -9,8 +9,8 @@ export const metadata: Metadata = {
   description: "Creator-led objects and wearable worlds, made in Chennai, India.",
   keywords: ["WeDrip", "streetwear", "Chennai", "India", "creator-led objects"],
   alternates: { canonical: "/" },
-  openGraph: { title: "WeDrip — Wear the Scene", description: "Creator-led objects and wearable worlds, made in Chennai, India.", url: origin, siteName: "WeDrip", type: "website", images: [{ url: "/images/wedrip-hero.png", width: 1587, height: 991, alt: "WeDrip Drop 001 campaign" }] },
-  twitter: { card: "summary_large_image", title: "WeDrip — Wear the Scene", description: "Creator-led objects and wearable worlds, made in Chennai, India.", images: ["/images/wedrip-hero.png"] },
+  openGraph: { title: "WeDrip — Wear the Scene", description: "Creator-led objects and wearable worlds, made in Chennai, India.", url: origin, siteName: "WeDrip", type: "website", images: [{ url: "/images/wedrip-tee.webp", alt: "WeDrip Drop 001 campaign" }] },
+  twitter: { card: "summary_large_image", title: "WeDrip — Wear the Scene", description: "Creator-led objects and wearable worlds, made in Chennai, India.", images: ["/images/wedrip-tee.webp"] },
   icons: { icon: "/favicon.svg", shortcut: "/favicon.svg" },
 };
 
