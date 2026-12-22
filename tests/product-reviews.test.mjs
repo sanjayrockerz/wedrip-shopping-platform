@@ -19,14 +19,27 @@ test("review API validates ratings, returns schema failures, and disables cache"
   assert.match(source, /status: 503/);
 });
 
-test("product review UI supports accessible stars, optional comments, and terminating submission state", async () => {
+test("product review UI supports keyboard-accessible stars, optional comments, and terminating submission state", async () => {
   const source = await readFile(new URL("../components/product-reviews.tsx", import.meta.url), "utf8");
   assert.match(source, /"radiogroup"/);
   assert.match(source, /role="radio"/);
+  assert.match(source, /onKeyDown=\{\(event\) => move\(event, star\)\}/);
+  assert.match(source, /event\.key === "ArrowRight"/);
+  assert.match(source, /className="review-rating-fieldset"/);
   assert.match(source, /maxLength=\{1000\}/);
   assert.match(source, /finally \{ setBusy\(false\); \}/);
-  assert.match(source, /Any signed-in customer can rate this product/);
+  assert.match(source, /Write a Review/);
+  assert.match(source, /setSignedIn\(Boolean\(session\)\)/);
   assert.doesNotMatch(source, /Verified purchase required/);
+});
+
+test("product detail keeps the complete gallery sticky on desktop and disables it on mobile", async () => {
+  const styles = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(styles, /@media \(min-width: 701px\)\s*\{\s*\.detail-layout \{ overflow: visible; \}\s*\.detail-media, \.detail-media\.blue \{ position: sticky; top: 16px/);
+  assert.match(styles, /@media \(max-width: 700px\) \{\s*\.detail-media, \.detail-media\.blue \{ position: relative; top: auto/);
+  assert.match(styles, /prefers-reduced-motion: reduce/);
+  assert.match(styles, /@keyframes review-star-select/);
+  assert.match(styles, /rating-stars\.is-interactive button:hover[\s\S]*?transform: scale\(1\.06\)/);
 });
 
 test("gallery loads the front view first and resets for a new product colour", async () => {
