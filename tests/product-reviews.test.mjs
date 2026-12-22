@@ -29,15 +29,15 @@ test("product review UI supports accessible stars, optional comments, and termin
   assert.doesNotMatch(source, /Verified purchase required/);
 });
 
-test("gallery navigation preloads adjacent images and resets for a new product colour", async () => {
+test("gallery loads the front view first and resets for a new product colour", async () => {
   const source = await readFile(new URL("../components/product-gallery.tsx", import.meta.url), "utf8");
-  assert.match(source, /decoding = "async"/);
-  assert.match(source, /images\.join\("\\|"\)/);
+  assert.match(source, /priority=\{index === 0\} loading=\{index === 0 \? "eager" : "lazy"\}/);
+  assert.match(source, /key=\{galleryImages\.join\("\|"\)\}/);
+  assert.doesNotMatch(source, /new window\.Image\(\)/);
   assert.match(source, /onPointerCancel/);
   assert.match(source, /aria-selected=\{active === index\}/);
   assert.match(source, /setActive\(\(current\) =>/);
   assert.match(source, /onClick=\{\(\) => step\(1\)\}/);
-  assert.match(source, /loading="eager"/);
 });
 
 test("public product data is bounded and request-deduplicated", async () => {
