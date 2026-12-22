@@ -13,6 +13,7 @@ const swatchColor = (color: string) => ({ black: "#171717", white: "#fffdf8", "r
 export function ProductCard({ product, priority = false, featured = false }: { product: Product; priority?: boolean; featured?: boolean }) {
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [hoveredVariantId, setHoveredVariantId] = useState<string | null>(null);
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const displayName = product.name.replace(/^.*\s\/\s(?=heavy tee$)/i, "");
   const mediaProduct = getProductMedia(product.slug);
   const colorVariants = useMemo(() => {
@@ -21,15 +22,61 @@ export function ProductCard({ product, priority = false, featured = false }: { p
     const source = mediaProduct ? mapped : product.colorVariants ?? [];
     return source.filter((variant) => variant.color && variant.imageUrl && variant.available);
   }, [mediaProduct, product.colorVariants, product.slug]);
-  const selectedVariant = colorVariants.find((variant) => variant.id === selectedVariantId);
+
+  const hasMultipleColors = colorVariants.length > 1;
+  const defaultVariant = colorVariants.find((variant) => variant.imageUrl === product.primaryImageUrl) ?? null;
+  const selectedVariant = colorVariants.find((variant) => variant.id === selectedVariantId) ?? defaultVariant;
   const previewVariant = colorVariants.find((variant) => variant.id === hoveredVariantId) ?? selectedVariant;
-  const imageUrl = previewVariant?.imageUrl ?? product.primaryImageUrl;
-  const productHref = selectedVariant ? `${getProductHref(product)}?${selectedVariant.id.startsWith("media:") ? `color=${encodeURIComponent(selectedVariant.color)}` : `variant=${encodeURIComponent(selectedVariant.id)}`}` : getProductHref(product);
-  return <article className={`catalog-card${featured ? " catalog-card-featured" : ""}`}>
-    <div className="catalog-media-wrap"><Link className={`catalog-media ${product.visualTone ?? ""}`} href={productHref} aria-label={`View ${product.name}${selectedVariant ? ` in ${selectedVariant.color}` : ""}`}>
-      <Image src={imageUrl} alt={product.imageAlt} fill priority={priority} loading={priority ? undefined : "lazy"} sizes="(max-width: 359px) 100vw, (max-width: 899px) 50vw, (max-width: 1199px) 33vw, 25vw" style={{ objectFit: "contain", objectPosition: "center" }} />
-      <span className="catalog-index">{String(product.displayOrder).padStart(3, "0")} / {product.productType}</span>
-    </Link>{colorVariants.length > 0 && <div className="product-color-swatches" aria-label={`Available colours for ${product.name}`}>{colorVariants.map((variant) => <button key={variant.id} type="button" className={variant.id === selectedVariant?.id ? "is-selected" : ""} style={{ backgroundColor: swatchColor(variant.color) }} title={variant.color} aria-label={`Preview ${product.name} in ${variant.color}`} aria-pressed={variant.id === selectedVariant?.id} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setSelectedVariantId(variant.id); }} onPointerEnter={() => { setHoveredVariantId(variant.id); const image = new window.Image(); image.src = variant.imageUrl; }} onPointerLeave={() => setHoveredVariantId(null)} onFocus={() => setHoveredVariantId(variant.id)} onBlur={() => setHoveredVariantId(null)} />)}</div>}<div className="quick-sizes" aria-label={`Available sizes for ${product.name}`}><span>AVAILABLE SIZES</span><div>{["S", "M", "L", "XL"].map((size) => <b key={size}>{size}</b>)}</div></div></div>
+  const candidateUrl = previewVariant?.imageUrl ?? product.primaryImageUrl;
+  const imageUrl = failedImageUrl === candidateUrl ? product.primaryImageUrl : candidateUrl;
+  const activeSwatchId = previewVariant?.id ?? null;
+
+  const handleCardEnter = (event: React.PointerEvent<HTMLElement>) => {
+    if (!hasMultipleColors || event.pointerType !== "mouse") return;
+    const baseIndex = selectedVariant ? colorVariants.findIndex((variant) => variant.id === selectedVariant.id) : -1;
+    const nextVariant = colorVariants[(baseIndex + 1) % colorVariants.length];
+    if (nextVariant) {
+      const preload = new window.Image();
+      preload.src = nextVariant.imageUrl;
+      setFailedImageUrl(null);
+      setHoveredVariantId(nextVariant.id);
+    }
+  };
+
+  const handleCardLeave = () => {
+    setHoveredVariantId(null);
+    setFailedImageUrl(null);
+  };
+
+  const productHref = selectedVariantId && selectedVariant ? `${getProductHref(product)}?${selectedVariant.id.startsWith("media:") ? `color=${encodeURIComponent(selectedVariant.color)}` : `variant=${encodeURIComponent(selectedVariant.id)}`}` : getProductHref(product);
+
+  return <article className={`catalog-card${featured ? " catalog-card-featured" : ""}${selectedVariantId ? " has-color-selection" : ""}`} onPointerEnter={handleCardEnter} onPointerLeave={handleCardLeave}>
+    <div className="catalog-media-wrap">
+      <Link className={`catalog-media ${product.visualTone ?? ""}`} href={productHref} aria-label={`View ${product.name}${selectedVariant ? ` in ${selectedVariant.color}` : ""}`}>
+        <Image key={imageUrl} src={imageUrl} alt={`${product.imageAlt}${previewVariant ? ` — ${previewVariant.color}` : ""}`} fill priority={priority} loading={priority ? undefined : "lazy"} sizes="(max-width: 359px) 100vw, (max-width: 899px) 50vw, (max-width: 1199px) 33vw, 25vw" style={{ objectFit: "contain", objectPosition: "center" }} onError={() => setFailedImageUrl(candidateUrl)} />
+        <span className="catalog-index">{String(product.displayOrder).padStart(3, "0")} / {product.productType}</span>
+      </Link>
+      {hasMultipleColors && <div className="product-color-swatches" aria-label={`Available colours for ${product.name}`}>
+        {colorVariants.map((variant) => {
+          const isSelected = variant.id === selectedVariant?.id;
+          const isPreviewed = variant.id === activeSwatchId;
+          return <button
+            key={variant.id}
+            type="button"
+            className={`${isSelected ? "is-selected" : ""}${isPreviewed ? " is-previewed" : ""}`.trim()}
+            style={{ backgroundColor: swatchColor(variant.color) }}
+            title={variant.color}
+            aria-label={`Preview ${product.name} in ${variant.color}`}
+            aria-pressed={isSelected}
+            onClick={(event) => { event.preventDefault(); event.stopPropagation(); setFailedImageUrl(null); setSelectedVariantId(variant.id); setHoveredVariantId(variant.id); }}
+            onPointerEnter={(event) => { if (event.pointerType === "mouse") { setFailedImageUrl(null); setHoveredVariantId(variant.id); } }}
+            onFocus={() => { setFailedImageUrl(null); setHoveredVariantId(variant.id); }}
+            onBlur={() => setHoveredVariantId(null)}
+          />;
+        })}
+      </div>}
+      <div className="quick-sizes" aria-label={`Available sizes for ${product.name}`}><span>AVAILABLE SIZES</span><div>{["S", "M", "L", "XL"].map((size) => <b key={size}>{size}</b>)}</div></div>
+    </div>
     <div className="catalog-meta"><div className="catalog-info"><p className="catalog-category">{product.productType}</p><h3>{displayName}</h3></div><strong>{formatPrice(product.pricePaise)}</strong></div>
   </article>;
 }
