@@ -7,7 +7,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const vite = await createServer({ appType: "custom", configFile: false, root, resolve: { alias: { "@": root } }, server: { middlewareMode: true } });
 const { formatPrice, getFeaturedProducts, mapProductRow } = await vite.ssrLoadModule("/lib/products.ts");
 const { getHomepageFeaturedProducts } = await vite.ssrLoadModule("/lib/homepage-featured.ts");
-const { getProductHref } = await vite.ssrLoadModule("/components/product-card.tsx");
+const { getNextColorVariantId, getProductHref } = await vite.ssrLoadModule("/components/product-card.tsx");
 
 after(async () => vite.close());
 
@@ -70,4 +70,16 @@ test("homepage edit shows Nimbu Atlas, Vitruvian Natiyam, Movie Poster and Mehan
     "movie-poster",
     "mehandi",
   ]);
+});
+
+test("hover colour preview wraps repeatedly for two and three colours", () => {
+  const twoColours = [{ id: "black" }, { id: "blue" }];
+  assert.equal(getNextColorVariantId(twoColours, "black"), "blue");
+  assert.equal(getNextColorVariantId(twoColours, "blue"), "black");
+  assert.equal(getNextColorVariantId(twoColours, "black"), "blue");
+
+  const threeColours = [{ id: "black" }, { id: "blue" }, { id: "beige" }];
+  assert.equal(getNextColorVariantId(threeColours, "black"), "blue");
+  assert.equal(getNextColorVariantId(threeColours, "blue"), "beige");
+  assert.equal(getNextColorVariantId(threeColours, "beige"), "black");
 });

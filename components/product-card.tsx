@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/lib/products";
@@ -8,12 +8,20 @@ import { formatPrice } from "@/lib/format";
 import { getProductMedia } from "@/lib/product-media";
 
 export const getProductHref = (product: Pick<Product, "slug">) => `/products/${product.slug}`;
+export function getNextColorVariantId(variants: readonly { id: string }[], currentId: string | null): string | null {
+  if (variants.length < 2) return null;
+  const currentIndex = variants.findIndex((variant) => variant.id === currentId);
+  return variants[(currentIndex + 1 + variants.length) % variants.length]?.id ?? null;
+}
 const swatchColor = (color: string) => ({ black: "#171717", white: "#fffdf8", "royale blue": "#2446d8", "bottle green": "#174f3b", "sand beige": "#c8ad83", "espresso brown": "#4b332a", maroon: "#7e2438" }[color.trim().toLocaleLowerCase("en")] ?? color);
 
 export function ProductCard({ product, priority = false, featured = false }: { product: Product; priority?: boolean; featured?: boolean }) {
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [hoveredVariantId, setHoveredVariantId] = useState<string | null>(null);
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
+  const [cardHovered, setCardHovered] = useState(false);
+  const [swatchHovered, setSwatchHovered] = useState(false);
+  const [swatchSelectionLocked, setSwatchSelectionLocked] = useState(false);
   const displayName = product.name.replace(/^.*\s\/\s(?=heavy tee$)/i, "");
   const mediaProduct = getProductMedia(product.slug);
   const colorVariants = useMemo(() => {
@@ -31,10 +39,24 @@ export function ProductCard({ product, priority = false, featured = false }: { p
   const imageUrl = failedImageUrl === candidateUrl ? product.primaryImageUrl : candidateUrl;
   const activeSwatchId = previewVariant?.id ?? null;
 
+  useEffect(() => {
+    if (!cardHovered || !hasMultipleColors || swatchHovered || swatchSelectionLocked) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => {
+      const nextVariantId = getNextColorVariantId(colorVariants, hoveredVariantId ?? selectedVariant?.id ?? null);
+      if (nextVariantId) {
+        setFailedImageUrl(null);
+        setHoveredVariantId(nextVariantId);
+      }
+    }, 1200);
+    return () => window.clearInterval(timer);
+  }, [cardHovered, colorVariants, hasMultipleColors, hoveredVariantId, selectedVariant?.id, swatchHovered, swatchSelectionLocked]);
+
   const handleCardEnter = (event: React.PointerEvent<HTMLElement>) => {
     if (!hasMultipleColors || event.pointerType !== "mouse") return;
-    const baseIndex = selectedVariant ? colorVariants.findIndex((variant) => variant.id === selectedVariant.id) : -1;
-    const nextVariant = colorVariants[(baseIndex + 1) % colorVariants.length];
+    setCardHovered(true);
+    const nextVariantId = getNextColorVariantId(colorVariants, selectedVariant?.id ?? null);
+    const nextVariant = colorVariants.find((variant) => variant.id === nextVariantId);
     if (nextVariant) {
       const preload = new window.Image();
       preload.src = nextVariant.imageUrl;
@@ -44,6 +66,9 @@ export function ProductCard({ product, priority = false, featured = false }: { p
   };
 
   const handleCardLeave = () => {
+    setCardHovered(false);
+    setSwatchHovered(false);
+    setSwatchSelectionLocked(false);
     setHoveredVariantId(null);
     setFailedImageUrl(null);
   };
@@ -68,10 +93,11 @@ export function ProductCard({ product, priority = false, featured = false }: { p
             title={variant.color}
             aria-label={`Preview ${product.name} in ${variant.color}`}
             aria-pressed={isSelected}
-            onClick={(event) => { event.preventDefault(); event.stopPropagation(); setFailedImageUrl(null); setSelectedVariantId(variant.id); setHoveredVariantId(variant.id); }}
-            onPointerEnter={(event) => { if (event.pointerType === "mouse") { setFailedImageUrl(null); setHoveredVariantId(variant.id); } }}
-            onFocus={() => { setFailedImageUrl(null); setHoveredVariantId(variant.id); }}
-            onBlur={() => setHoveredVariantId(null)}
+            onClick={(event) => { event.preventDefault(); event.stopPropagation(); setFailedImageUrl(null); setSelectedVariantId(variant.id); setHoveredVariantId(variant.id); setSwatchSelectionLocked(true); }}
+            onPointerEnter={(event) => { if (event.pointerType === "mouse") { setSwatchHovered(true); setFailedImageUrl(null); setHoveredVariantId(variant.id); } }}
+            onPointerLeave={(event) => { if (event.pointerType === "mouse") setSwatchHovered(false); }}
+            onFocus={() => { setSwatchHovered(true); setFailedImageUrl(null); setHoveredVariantId(variant.id); }}
+            onBlur={() => { setSwatchHovered(false); if (!swatchSelectionLocked) setHoveredVariantId(null); }}
           />;
         })}
       </div>}
