@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { getAuthedSupabase } from "@/lib/supabase/request";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { jsonError } from "@/lib/commerce";
-async function admin(request: NextRequest) { const auth = await getAuthedSupabase(request); if ("error" in auth) return auth; const { data } = await auth.client.from("admin_users").select("role").eq("user_id", auth.user.id).in("role", ["SUPER_ADMIN", "ADMIN", "ORDER_MANAGER"]).maybeSingle(); return data ? { ...auth, role: data.role as string } : { error: "Forbidden", status: 403 as const }; }
+async function admin(request: NextRequest) { const auth = await getAuthedSupabase(request); if ("error" in auth) return { error: auth.error, status: auth.status }; const { data } = await auth.client.from("admin_users").select("role").eq("user_id", auth.user.id).in("role", ["SUPER_ADMIN", "ADMIN", "ORDER_MANAGER"]).maybeSingle(); return data ? { client: auth.client, user: auth.user, role: data.role as string } : { error: "Forbidden" as const, status: 403 as const }; }
 export async function GET(request: NextRequest) {
   const headers = { "Cache-Control": "private, no-store" }; const auth = await admin(request); if ("error" in auth) return Response.json({ error: auth.error }, { status: auth.status, headers });
   const canVerifyPayments = auth.role === "SUPER_ADMIN" || auth.role === "ADMIN";
