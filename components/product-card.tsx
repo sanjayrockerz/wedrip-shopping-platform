@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/lib/products";
@@ -19,8 +19,6 @@ export function ProductCard({ product, priority = false, featured = false }: { p
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [hoveredVariantId, setHoveredVariantId] = useState<string | null>(null);
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
-  const [cardHovered, setCardHovered] = useState(false);
-  const [swatchHovered, setSwatchHovered] = useState(false);
   const [swatchSelectionLocked, setSwatchSelectionLocked] = useState(false);
   const displayName = product.name.replace(/^.*\s\/\s(?=heavy tee$)/i, "");
   const mediaProduct = getProductMedia(product.slug);
@@ -39,22 +37,8 @@ export function ProductCard({ product, priority = false, featured = false }: { p
   const imageUrl = failedImageUrl === candidateUrl ? product.primaryImageUrl : candidateUrl;
   const activeSwatchId = previewVariant?.id ?? null;
 
-  useEffect(() => {
-    if (!cardHovered || !hasMultipleColors || swatchHovered || swatchSelectionLocked) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => {
-      const nextVariantId = getNextColorVariantId(colorVariants, hoveredVariantId ?? selectedVariant?.id ?? null);
-      if (nextVariantId) {
-        setFailedImageUrl(null);
-        setHoveredVariantId(nextVariantId);
-      }
-    }, 1200);
-    return () => window.clearInterval(timer);
-  }, [cardHovered, colorVariants, hasMultipleColors, hoveredVariantId, selectedVariant?.id, swatchHovered, swatchSelectionLocked]);
-
   const handleCardEnter = (event: React.PointerEvent<HTMLElement>) => {
     if (!hasMultipleColors || event.pointerType !== "mouse") return;
-    setCardHovered(true);
     const nextVariantId = getNextColorVariantId(colorVariants, selectedVariant?.id ?? null);
     const nextVariant = colorVariants.find((variant) => variant.id === nextVariantId);
     if (nextVariant) {
@@ -66,8 +50,6 @@ export function ProductCard({ product, priority = false, featured = false }: { p
   };
 
   const handleCardLeave = () => {
-    setCardHovered(false);
-    setSwatchHovered(false);
     setSwatchSelectionLocked(false);
     setHoveredVariantId(null);
     setFailedImageUrl(null);
@@ -78,7 +60,7 @@ export function ProductCard({ product, priority = false, featured = false }: { p
   return <article className={`catalog-card${featured ? " catalog-card-featured" : ""}${selectedVariantId ? " has-color-selection" : ""}`} onPointerEnter={handleCardEnter} onPointerLeave={handleCardLeave}>
     <div className="catalog-media-wrap">
       <Link className={`catalog-media ${product.visualTone ?? ""}`} href={productHref} aria-label={`View ${product.name}${selectedVariant ? ` in ${selectedVariant.color}` : ""}`}>
-        <Image key={imageUrl} src={imageUrl} alt={`${product.imageAlt}${previewVariant ? ` — ${previewVariant.color}` : ""}`} fill priority={priority} loading={priority ? undefined : "lazy"} sizes="(max-width: 359px) 100vw, (max-width: 899px) 50vw, (max-width: 1199px) 33vw, 25vw" style={{ objectFit: "contain", objectPosition: "center" }} onError={() => setFailedImageUrl(candidateUrl)} />
+        <Image key={imageUrl} src={imageUrl} alt={`${product.imageAlt}${previewVariant ? ` — ${previewVariant.color}` : ""}`} fill priority={priority} loading={priority ? undefined : "lazy"} sizes="(max-width: 700px) 50vw, (max-width: 899px) 50vw, (max-width: 1199px) 33vw, 25vw" style={{ objectFit: "contain", objectPosition: "center" }} onError={() => setFailedImageUrl(candidateUrl)} />
         <span className="catalog-index">{String(product.displayOrder).padStart(3, "0")} / {product.productType}</span>
       </Link>
       {hasMultipleColors && <div className="product-color-swatches" aria-label={`Available colours for ${product.name}`}>
@@ -94,10 +76,9 @@ export function ProductCard({ product, priority = false, featured = false }: { p
             aria-label={`Preview ${product.name} in ${variant.color}`}
             aria-pressed={isSelected}
             onClick={(event) => { event.preventDefault(); event.stopPropagation(); setFailedImageUrl(null); setSelectedVariantId(variant.id); setHoveredVariantId(variant.id); setSwatchSelectionLocked(true); }}
-            onPointerEnter={(event) => { if (event.pointerType === "mouse") { setSwatchHovered(true); setFailedImageUrl(null); setHoveredVariantId(variant.id); } }}
-            onPointerLeave={(event) => { if (event.pointerType === "mouse") setSwatchHovered(false); }}
-            onFocus={() => { setSwatchHovered(true); setFailedImageUrl(null); setHoveredVariantId(variant.id); }}
-            onBlur={() => { setSwatchHovered(false); if (!swatchSelectionLocked) setHoveredVariantId(null); }}
+            onPointerEnter={(event) => { if (event.pointerType === "mouse") { setFailedImageUrl(null); setHoveredVariantId(variant.id); } }}
+            onFocus={() => { setFailedImageUrl(null); setHoveredVariantId(variant.id); }}
+            onBlur={() => { if (!swatchSelectionLocked) setHoveredVariantId(null); }}
           />;
         })}
       </div>}

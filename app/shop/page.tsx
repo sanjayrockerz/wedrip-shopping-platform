@@ -1,2 +1,2 @@
 import { redirect } from "next/navigation";
-export default function ShopPage() { redirect("/#objects"); }
+export default function ShopPage() { redirect("/collections"); }
