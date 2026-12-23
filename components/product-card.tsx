@@ -20,7 +20,7 @@ export function ProductCard({ product, priority = false, featured = false }: { p
   const [hoveredVariantId, setHoveredVariantId] = useState<string | null>(null);
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const [swatchSelectionLocked, setSwatchSelectionLocked] = useState(false);
-  const displayName = product.name.replace(/^.*\s\/\s(?=heavy tee$)/i, "");
+  const displayName = product.name;
   const mediaProduct = getProductMedia(product.slug);
   const colorVariants = useMemo(() => {
     const catalogColors = product.colorVariants?.filter((variant) => variant.available).map((variant) => variant.color.toLocaleLowerCase("en"));

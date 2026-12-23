@@ -930,3 +930,40 @@ footer .footer-grid p, footer .footer-grid nav, footer .footer-grid a, footer sm
 @media (prefers-reduced-motion: reduce) {
   .route-loading *, .archive-feature, .collection-browser * { scroll-behavior: auto; animation: none; transition-duration: .01ms; }
 }
+
+/* Enforce cream storefront surface on all viewports including mobile & dark OS preference */
+:root, :root[data-theme="light"], :root[data-theme="dark"] {
+  --paper: #F4EBDD;
+  --ink: #111111;
+  --line: #D5CABB;
+  --muted: #625D54;
+  color-scheme: light;
+}
+html, body, .home-page, .detail-page, .collection-page, .collection-archive, .site-header, footer, .route-loading {
+  background-color: #F4EBDD;
+  color: #111111;
+}
+.catalog-meta h3,
+.collection-browser .catalog-meta h3 {
+  font-family: var(--font-sans);
+  font-size: clamp(.92rem, 1.05vw, 1.05rem);
+  font-weight: 800;
+  color: #111111;
+  letter-spacing: .01em;
+}
+.catalog-meta strong,
+.collection-browser .catalog-meta strong {
+  color: #111111;
+  font-weight: 700;
+}
+@media (max-width: 700px) {
+  html, body, .home-page, .detail-page, .collection-page, .collection-archive {
+    background-color: #F4EBDD;
+    color: #111111;
+  }
+  .catalog-meta h3,
+  .collection-browser .catalog-meta h3 {
+    font-size: .92rem;
+    font-weight: 800;
+  }
+}
