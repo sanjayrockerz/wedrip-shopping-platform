@@ -18,6 +18,7 @@ const swatchColor = (color: string) => ({ black: "#171717", white: "#fffdf8", "r
 export function ProductCard({ product, priority = false, featured = false }: { product: Product; priority?: boolean; featured?: boolean }) {
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [hoveredVariantId, setHoveredVariantId] = useState<string | null>(null);
+  const [lastPreviewId, setLastPreviewId] = useState<string | null>(null);
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const [swatchSelectionLocked, setSwatchSelectionLocked] = useState(false);
   const displayName = product.name;
@@ -39,13 +40,15 @@ export function ProductCard({ product, priority = false, featured = false }: { p
 
   const handleCardEnter = (event: React.PointerEvent<HTMLElement>) => {
     if (!hasMultipleColors || event.pointerType !== "mouse") return;
-    const nextVariantId = getNextColorVariantId(colorVariants, selectedVariant?.id ?? null);
+    const baseId = lastPreviewId ?? selectedVariant?.id ?? null;
+    const nextVariantId = getNextColorVariantId(colorVariants, baseId);
     const nextVariant = colorVariants.find((variant) => variant.id === nextVariantId);
     if (nextVariant) {
       const preload = new window.Image();
       preload.src = nextVariant.imageUrl;
       setFailedImageUrl(null);
       setHoveredVariantId(nextVariant.id);
+      setLastPreviewId(nextVariant.id);
     }
   };
 
@@ -75,7 +78,7 @@ export function ProductCard({ product, priority = false, featured = false }: { p
             title={variant.color}
             aria-label={`Preview ${product.name} in ${variant.color}`}
             aria-pressed={isSelected}
-            onClick={(event) => { event.preventDefault(); event.stopPropagation(); setFailedImageUrl(null); setSelectedVariantId(variant.id); setHoveredVariantId(variant.id); setSwatchSelectionLocked(true); }}
+            onClick={(event) => { event.preventDefault(); event.stopPropagation(); setFailedImageUrl(null); setSelectedVariantId(variant.id); setHoveredVariantId(variant.id); setLastPreviewId(variant.id); setSwatchSelectionLocked(true); }}
             onPointerEnter={(event) => { if (event.pointerType === "mouse") { setFailedImageUrl(null); setHoveredVariantId(variant.id); } }}
             onFocus={() => { setFailedImageUrl(null); setHoveredVariantId(variant.id); }}
             onBlur={() => { if (!swatchSelectionLocked) setHoveredVariantId(null); }}

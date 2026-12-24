@@ -967,3 +967,22 @@ html, body, .home-page, .detail-page, .collection-page, .collection-archive, .si
     font-weight: 800;
   }
 }
+
+/* Keep product card swatches overlaid inside the media box so all card titles stay aligned on one baseline */
+.catalog-media-wrap {
+  position: relative;
+}
+.catalog-media-wrap .product-color-swatches,
+.collection-browser .product-color-swatches {
+  position: absolute;
+  left: auto;
+  right: 10px;
+  bottom: 10px;
+  z-index: 3;
+  min-height: 0;
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgb(244 235 221 / 90%);
+  box-shadow: 0 2px 8px rgb(17 17 17 / 10%);
+}
